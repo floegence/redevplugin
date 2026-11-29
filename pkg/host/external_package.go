@@ -252,7 +252,7 @@ func (h *Host) InspectExternalPackage(ctx context.Context, req InspectExternalPa
 	if err := h.requireFeature(FeatureExternalPackage); err != nil {
 		return ExternalPackageInspection{}, err
 	}
-	session, err := requireUserSession(ctx)
+	session, err := h.requireUserSession(ctx)
 	if err != nil {
 		return ExternalPackageInspection{}, err
 	}
@@ -349,7 +349,7 @@ func (h *Host) InspectUploadedExternalPackage(ctx context.Context, req InspectUp
 	if err := h.requireFeature(FeatureExternalPackage); err != nil {
 		return ExternalPackageInspection{}, err
 	}
-	session, err := requireUserSession(ctx)
+	session, err := h.requireUserSession(ctx)
 	if err != nil {
 		return ExternalPackageInspection{}, err
 	}
@@ -406,7 +406,7 @@ func (h *Host) inspectStagedExternalPackage(
 			retErr = errors.Join(retErr, h.adapters.ExternalPackageStageStore.Remove(artifact))
 		}
 	}()
-	session, err := requireUserSession(ctx)
+	session, err := h.requireUserSession(ctx)
 	if err != nil {
 		return ExternalPackageInspection{}, err
 	}
@@ -541,7 +541,7 @@ func (h *Host) installInspectedPackage(ctx context.Context, req installInspected
 	if err := h.requireFeature(FeatureExternalPackage); err != nil {
 		return installedExternalPackageResult{}, err
 	}
-	session, err := requireUserSession(ctx)
+	session, err := h.requireUserSession(ctx)
 	if err != nil {
 		return installedExternalPackageResult{}, err
 	}

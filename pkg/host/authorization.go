@@ -307,7 +307,7 @@ func (e ActionDeniedError) Error() string {
 func (e ActionDeniedError) Unwrap() error { return ErrActionDenied }
 
 func (h *Host) authorizeManagement(ctx context.Context, action ManagementAction, target authorizationTargetSpec, related ...authorizationTargetSpec) (authorizedAction, error) {
-	session, err := requireUserSession(ctx)
+	session, err := h.requireUserSession(ctx)
 	if err != nil {
 		return authorizedAction{}, err
 	}
@@ -336,7 +336,7 @@ func (h *Host) authorizeManagementSession(ctx context.Context, session sessionct
 
 func (h *Host) authorizeManagementSessionWithoutFence(ctx context.Context, session sessionctx.Context, action ManagementAction, target authorizationTargetSpec, related ...authorizationTargetSpec) (authorizedAction, error) {
 	resource := action.Resource()
-	if !action.Valid() || !resource.Valid() || isNilInterfaceValue(h.adapters.Authorization) {
+	if h.storageOwnerHash != "" && h.storageOwnerHash != session.OwnerEnvHash || !action.Valid() || !resource.Valid() || isNilInterfaceValue(h.adapters.Authorization) {
 		return authorizedAction{}, ActionDeniedError{Action: action, Target: AuthorizationTarget{Kind: resource}}
 	}
 	canonicalTarget, err := canonicalAuthorizationTarget(session, target)

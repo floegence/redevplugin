@@ -129,7 +129,7 @@ func (h *Host) ListPluginInventory(ctx context.Context) ([]PluginInventoryRecord
 		return nil, err
 	}
 	result := make([]PluginInventoryRecord, len(records))
-	session, err := sessionctx.Require(ctx)
+	session, err := h.requireUserSession(ctx)
 	if err != nil {
 		return nil, err
 	}

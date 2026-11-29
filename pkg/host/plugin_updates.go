@@ -42,7 +42,7 @@ func (h *Host) SetAutomaticUpdates(ctx context.Context, req SetAutomaticUpdatesR
 		return result, err
 	}
 	defer release()
-	session, err := requireUserSession(ctx)
+	session, err := h.requireUserSession(ctx)
 	if err != nil {
 		return result, err
 	}

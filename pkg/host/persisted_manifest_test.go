@@ -194,7 +194,7 @@ func TestOpenDistributionMigrationKeepsInstalledPackageAssetsAcrossRestart(t *te
 	if _, err = db.Exec(`UPDATE plugin_records SET record_json=json_set(record_json,'$.trust_state','verified','$.signature_assessment',json('{"state":"verified"}'),'$.source_provenance.kind','local_generated')`); err != nil {
 		t.Fatal(err)
 	}
-	if _, err = db.Exec(`UPDATE control_schema SET version=6 WHERE id=1`); err != nil {
+	if _, err = db.Exec(`DROP TABLE environment_storage_binding; UPDATE control_schema SET version=6 WHERE id=1`); err != nil {
 		t.Fatal(err)
 	}
 	if err = db.Close(); err != nil {

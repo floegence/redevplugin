@@ -44,7 +44,7 @@ func (h *Host) OpenCapabilityProcess(ctx context.Context, source capability.Exec
 	if err != nil {
 		return nil, err
 	}
-	scope, err := requireUserSession(ctx)
+	scope, err := h.requireUserSession(ctx)
 	if err != nil || !scope.CanWrite || !sameSurfaceOwner(scope, sessionctx.Context{OwnerSessionHash: source.OwnerSessionHash, OwnerUserHash: source.OwnerUserHash, OwnerEnvHash: source.OwnerEnvHash, SessionChannelIDHash: source.SessionChannelIDHash}) {
 		return nil, ErrActionDenied
 	}

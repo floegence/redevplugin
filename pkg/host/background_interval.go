@@ -221,7 +221,7 @@ func (h *Host) mintIntervalStorageHandleGrant(ctx context.Context, record regist
 	if !allowed {
 		return StorageHandleGrantResult{}, security.ErrPolicyDenied
 	}
-	session, err := sessionctx.Require(ctx)
+	session, err := h.requireUserSession(ctx)
 	if err != nil || session != backgroundSessionContext(backgroundOwner(current)) {
 		return StorageHandleGrantResult{}, security.ErrPolicyDenied
 	}

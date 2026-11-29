@@ -44,7 +44,7 @@ func (h *Host) OpenCapabilityHTTP(ctx context.Context, source capability.Executi
 	if err != nil || connector.Transport != "http" {
 		return nil, connectivity.ErrConnectorDenied
 	}
-	owner, err := requireUserSession(ctx)
+	owner, err := h.requireUserSession(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -142,7 +142,7 @@ func (b *capabilityHTTPBody) Close() error {
 }
 
 func (h *Host) validateCapabilityResourceSource(ctx context.Context, source capability.ExecutionBinding) error {
-	owner, err := requireUserSession(ctx)
+	owner, err := h.requireUserSession(ctx)
 	if err != nil || !owner.CanWrite || source.Effect != capability.EffectExecute || !sameSurfaceOwner(owner, sessionctx.Context{OwnerSessionHash: source.OwnerSessionHash, OwnerUserHash: source.OwnerUserHash, OwnerEnvHash: source.OwnerEnvHash, SessionChannelIDHash: source.SessionChannelIDHash}) {
 		return ErrActionDenied
 	}

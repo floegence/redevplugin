@@ -42,7 +42,7 @@ func (h *Host) AllowsCapabilityRead(ctx context.Context, source capability.Execu
 	if err := h.ValidateCapabilityContinuation(ctx, source); err != nil {
 		return false, err
 	}
-	scope, err := requireUserSession(ctx)
+	scope, err := h.requireUserSession(ctx)
 	if err != nil {
 		return false, err
 	}

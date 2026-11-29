@@ -72,7 +72,7 @@ func (u *pluginDataUpgradeExecution) validate(ctx context.Context, h *Host, fing
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	session, err := sessionctx.Require(ctx)
+	session, err := h.requireUserSession(ctx)
 	if err != nil || session != u.session {
 		return capability.ErrExecutionRevoked
 	}
@@ -182,7 +182,7 @@ func (h *Host) commitPluginDataUpgrade(ctx context.Context, current, next regist
 	var stored registry.PluginRecord
 	_, err = store.Upgrade(ctx, plugindata.UpgradeRequest{Expected: previous, TargetShape: shape, MaxBytes: spec.MaxBytes}, func(ctx context.Context, workspace *plugindata.UpgradeWorkspace) error {
 		for _, scope := range workspace.Scopes() {
-			session, err := sessionctx.Require(ctx)
+			session, err := h.requireUserSession(ctx)
 			if err != nil {
 				return err
 			}

@@ -91,7 +91,7 @@ func (h *Host) StartInspectedInstall(ctx context.Context, req StartInspectedInst
 	if err = h.requireFeature(FeatureExternalPackage); err != nil {
 		return InspectedInstallOperation{}, err
 	}
-	session, err := requireUserSession(ctx)
+	session, err := h.requireUserSession(ctx)
 	if err != nil {
 		return InspectedInstallOperation{}, err
 	}
@@ -216,7 +216,7 @@ func (h *Host) GetInspectedInstall(ctx context.Context, requestID string) (Inspe
 	if err = h.requireFeature(FeatureExternalPackage); err != nil {
 		return InspectedInstallOperation{}, err
 	}
-	session, err := requireUserSession(ctx)
+	session, err := h.requireUserSession(ctx)
 	if err != nil {
 		return InspectedInstallOperation{}, err
 	}

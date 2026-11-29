@@ -89,7 +89,7 @@ func (h *Host) accessPackageTransfer(ctx context.Context, req PackageTransferReq
 	if err = h.requireFeature(FeatureExternalPackage); err != nil {
 		return PackageTransferProgress{}, err
 	}
-	session, err := requireUserSession(ctx)
+	session, err := h.requireUserSession(ctx)
 	if err != nil {
 		return PackageTransferProgress{}, err
 	}

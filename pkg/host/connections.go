@@ -115,7 +115,7 @@ func (h *Host) connectionAction(ctx context.Context, action ManagementAction, id
 	return h.resourceAction(ctx, action, target, scopedAuthorizationTarget(ResourceConnector, connectorID, sessionctx.ScopeKind(connector.Scope)))
 }
 func (h *Host) connectionReviewConnector(ctx context.Context, req ConnectionReviewRequest) string {
-	session, err := sessionctx.Require(ctx)
+	session, err := h.requireUserSession(ctx)
 	if err != nil {
 		return ""
 	}

@@ -121,7 +121,7 @@ func TestDirectManagementAPIsSanitizeAuthorizationAdapterFailuresBeforeBusinessV
 		authorization: authorization,
 	})
 	ctx := hostTestContext()
-	wantSession, err := requireUserSession(ctx)
+	wantSession, err := h.requireUserSession(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -250,7 +250,7 @@ func TestAuthorizationRunsBeforeSessionFenceAndFencedActionsAreRejected(t *testi
 	authorization := &recordingAuthorizationAdapter{err: ErrActionDenied}
 	h, _, _ := newTestHostWithOptions(t, testHostOptions{authorization: authorization})
 	ctx := hostTestContext()
-	session, err := requireUserSession(ctx)
+	session, err := h.requireUserSession(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -286,7 +286,7 @@ func TestAuthorizeManagementDerivesOwnerAndResourceFromHostCall(t *testing.T) {
 	authorization := &recordingAuthorizationAdapter{}
 	h, _, _ := newTestHostWithOptions(t, testHostOptions{authorization: authorization})
 	ctx := hostTestContext()
-	wantSession, err := requireUserSession(ctx)
+	wantSession, err := h.requireUserSession(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -1,5 +1,9 @@
 # Changelog
 
+## v3.45.0
+
+- Hosts may bind a persistent environment ID to an existing plugin storage partition with `host.BindEnvironmentStorage`. Control schema 9 preserves package, grant and private-data identities. Conflicting partition ownership requires operator reconciliation.
+
 ## v3.44.0
 
 - Author environments can use host-provided development resources without installation grants. The host chooses their permission ceiling and supplies isolated adapters. Opening an ordinary Host still requires installation grants. A rejected gateway lease now retires the surface without replaying the call.

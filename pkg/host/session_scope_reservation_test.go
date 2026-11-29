@@ -18,7 +18,7 @@ func TestCriticalResourceMutationReservationsPreventPostFenceCommit(t *testing.T
 		t.Run(resource, func(t *testing.T) {
 			h, _, _ := newTestHost(t)
 			ctx := hostTestContext()
-			session, err := requireUserSession(ctx)
+			session, err := h.requireUserSession(ctx)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -169,7 +169,7 @@ func TestOpenSurfaceReservationPreventsPostFenceCommit(t *testing.T) {
 		openDone <- err
 	}()
 	waitForQueuedLifecycleOperation(t, h.lifecycleLocks, []string{enabled.PluginInstanceID}, "surface open")
-	session, err := requireUserSession(ctx)
+	session, err := h.requireUserSession(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}

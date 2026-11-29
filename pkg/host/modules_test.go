@@ -27,6 +27,7 @@ func TestConfigExposesOnlyHostStateAndModules(t *testing.T) {
 	configType := reflect.TypeOf(Config{})
 	want := []string{
 		"StateRoot",
+		"StorageBinding",
 		"Core",
 		"Runtime",
 		"Capability",

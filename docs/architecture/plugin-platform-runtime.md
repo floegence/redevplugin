@@ -7,6 +7,8 @@ state machines.
 
 ## Ownership Boundary
 
+A product with one environment per root may set `host.Config.StorageBinding` to its durable environment ID and the physical `OwnerEnvHash` used by its session adapter. For a new environment the adapter derives the hash from that durable ID. Before adoption, call `host.InspectEnvironmentStorage` on the stopped Host. It reports the source schema version, distinct partition hashes and any existing binding without upgrading the database. An existing environment can adopt a proven historical partition in place. The binding is recorded once in control schema 9. Reopen with the same pair. Offline `host.BindEnvironmentStorage` performs the same operation under the exclusive Host lock. Source ownership and the audience admitted to that environment are the embedding product’s responsibility. For an unbound root with multiple historical partitions, keep the original session mapping and open without a binding until the owner reconciles the reported partitions. User and channel hashes retain their separate authorization roles.
+
 ReDevPlugin owns reusable extension mechanics:
 
 - package layout, canonical package hashing, validation,

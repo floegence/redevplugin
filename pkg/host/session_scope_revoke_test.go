@@ -19,7 +19,7 @@ import (
 func TestRevokeSessionScopeFencesDrainsAndResumesIdempotently(t *testing.T) {
 	h, _, audits := newTestHost(t)
 	ctx := hostTestContext()
-	session, err := requireUserSession(ctx)
+	session, err := h.requireUserSession(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -114,7 +114,7 @@ func TestRevokeSessionScopeResumesDurableIncompleteTeardownAfterReopenWithoutRun
 		runtimeManager: failingRuntime,
 		stateRoot:      stateRoot, sessionScopePath: sessionScopePath,
 	})
-	session, err := requireUserSession(hostTestContext())
+	session, err := h.requireUserSession(hostTestContext())
 	if err != nil {
 		t.Fatal(err)
 	}

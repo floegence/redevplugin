@@ -455,7 +455,7 @@ func TestExternalPackageExpiredCleanupFailureRetainsInspectionForRetry(t *testin
 	}); !errors.Is(err, cleanupErr) {
 		t.Fatalf("InspectExternalPackage() cleanup error = %v", err)
 	}
-	session, err := requireUserSession(hostTestContext())
+	session, err := h.requireUserSession(hostTestContext())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -532,7 +532,7 @@ func TestExternalPackageSessionRevokeCleanupFailureIsFencedAndRetryable(t *testi
 	}); err != nil {
 		t.Fatal(err)
 	}
-	session, err := requireUserSession(hostTestContext())
+	session, err := h.requireUserSession(hostTestContext())
 	if err != nil {
 		t.Fatal(err)
 	}

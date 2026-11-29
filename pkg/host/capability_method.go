@@ -28,7 +28,7 @@ func (h *Host) DescribeCapabilityMethods(ctx context.Context, source capability.
 	if len(names) > 128 {
 		return nil, ErrMethodRequestContract
 	}
-	scope, err := requireUserSession(ctx)
+	scope, err := h.requireUserSession(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -127,7 +127,7 @@ func (h *Host) resolveCapabilityMethodContinuation(ctx context.Context, source c
 	var call resolvedMethodCall
 	var req CallMethodRequest
 	noop := func() {}
-	scope, err := requireUserSession(ctx)
+	scope, err := h.requireUserSession(ctx)
 	if err != nil {
 		return ctx, call, req, noop, err
 	}

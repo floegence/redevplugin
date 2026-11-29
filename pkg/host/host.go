@@ -364,6 +364,7 @@ type Config struct {
 	// creates, migrates, verifies, retains, and closes exactly one control DB at
 	// StateRoot/control.sqlite.
 	StateRoot       string
+	StorageBinding  *EnvironmentStorageBinding
 	Core            CoreAdapters
 	Runtime         *RuntimeModule
 	Capability      *CapabilityModule
@@ -422,6 +423,7 @@ type PluginData interface {
 }
 
 type Host struct {
+	storageOwnerHash      string
 	developmentAccess     map[string]bool
 	environmentLock       environmentRootLock
 	controlStore          *controlstore.Store
@@ -1248,6 +1250,14 @@ func openHost(ctx context.Context, config Config, developmentAccess map[string]b
 	if ctx == nil {
 		return nil, errors.New("context is required")
 	}
+	if binding := config.StorageBinding; binding != nil {
+		if err := binding.validate(); err != nil {
+			return nil, err
+		}
+		if caller, present := sessionctx.FromContext(ctx); present && caller.OwnerEnvHash != binding.OwnerEnvHash {
+			return nil, ErrActionDenied
+		}
+	}
 	adapters, features, err := normalizeConfig(config)
 	if err != nil {
 		var configErr *HostConfigError
@@ -1274,6 +1284,15 @@ func openHost(ctx context.Context, config Config, developmentAccess map[string]b
 			retErr = errors.Join(retErr, control.Close())
 		}
 	}()
+	if binding := config.StorageBinding; binding != nil {
+		if err := control.BindEnvironmentStorage(ctx, binding.EnvironmentID, binding.OwnerEnvHash); err != nil {
+			return nil, err
+		}
+	} else if bound, err := control.EnvironmentStorageBound(ctx); err != nil {
+		return nil, err
+	} else if bound {
+		return nil, ErrEnvironmentStorageConflict
+	}
 	if err := bindInternalPlatformState(config, control, &adapters); err != nil {
 		return nil, err
 	}
@@ -1340,7 +1359,12 @@ func openHost(ctx context.Context, config Config, developmentAccess map[string]b
 		lifecycleCancel()
 		return nil, fmt.Errorf("open runtime I/O broker: %w", err)
 	}
+	var storageOwnerHash string
+	if config.StorageBinding != nil {
+		storageOwnerHash = config.StorageBinding.OwnerEnvHash
+	}
 	host := &Host{
+		storageOwnerHash:     storageOwnerHash,
 		developmentAccess:    developmentAccess,
 		environmentLock:      environmentLock,
 		controlStore:         control,
@@ -1685,8 +1709,15 @@ func managementMutationError(record registry.PluginRecord, err error) error {
 	return err
 }
 
-func requireUserSession(ctx context.Context) (sessionctx.Context, error) {
-	return sessionctx.Require(ctx)
+func (h *Host) requireUserSession(ctx context.Context) (sessionctx.Context, error) {
+	scope, err := sessionctx.Require(ctx)
+	if err != nil {
+		return sessionctx.Context{}, err
+	}
+	if h.storageOwnerHash != "" && h.storageOwnerHash != scope.OwnerEnvHash {
+		return sessionctx.Context{}, ErrActionDenied
+	}
+	return scope, nil
 }
 
 func (h *Host) OpenSurface(ctx context.Context, req OpenSurfaceRequest) (result bridge.SurfaceBootstrap, retErr error) {
@@ -1868,7 +1899,7 @@ func (h *Host) PrepareSurface(ctx context.Context, req PrepareSurfaceRequest) (r
 }
 
 func (h *Host) validateSurfaceAssetSession(ctx context.Context, req surfaceAssetSessionRequest) (bridge.AssetSessionValidation, registry.PluginRecord, error) {
-	session, err := requireUserSession(ctx)
+	session, err := h.requireUserSession(ctx)
 	if err != nil {
 		return bridge.AssetSessionValidation{}, registry.PluginRecord{}, err
 	}
@@ -1989,7 +2020,7 @@ func (h *Host) ReconcileSurfaceRevocation(ctx context.Context, req DisposeSurfac
 }
 
 func (h *Host) RevokeSessionScope(ctx context.Context, req RevokeSessionScopeRequest) (RevokeSessionScopeResult, error) {
-	session, err := requireUserSession(ctx)
+	session, err := h.requireUserSession(ctx)
 	if err != nil {
 		return RevokeSessionScopeResult{}, err
 	}
@@ -2160,7 +2191,7 @@ func (h *Host) FinalizeSessionScope(ctx context.Context, req FinalizeSessionScop
 	if !req.Identity.Valid() {
 		return sessionscope.ErrTeardownIdentityInvalid
 	}
-	session, err := requireUserSession(ctx)
+	session, err := h.requireUserSession(ctx)
 	if err != nil {
 		return err
 	}
@@ -2665,7 +2696,7 @@ func (h *Host) ListIntents(ctx context.Context, req ListIntentsRequest) ([]Inten
 }
 
 func (h *Host) InvokeIntent(ctx context.Context, req InvokeIntentRequest) (response CallMethodResult, resultErr error) {
-	session, err := requireUserSession(ctx)
+	session, err := h.requireUserSession(ctx)
 	if err != nil {
 		return CallMethodResult{}, err
 	}
@@ -2950,7 +2981,7 @@ func (h *Host) authorizeDeclaredMethod(ctx context.Context, record registry.Plug
 }
 
 func (h *Host) ImportLocalPackage(ctx context.Context, req ImportLocalPackageRequest) (registry.PluginRecord, error) {
-	session, err := requireUserSession(ctx)
+	session, err := h.requireUserSession(ctx)
 	if err != nil {
 		return registry.PluginRecord{}, err
 	}
@@ -3053,7 +3084,7 @@ func (h *Host) commitInstall(ctx context.Context, record registry.PluginRecord, 
 }
 
 func (h *Host) UpdateLocalPackage(ctx context.Context, req UpdateLocalPackageRequest) (registry.PluginRecord, error) {
-	session, err := requireUserSession(ctx)
+	session, err := h.requireUserSession(ctx)
 	if err != nil {
 		return registry.PluginRecord{}, err
 	}
@@ -3973,7 +4004,7 @@ func mergeStringMap(base map[string]string, overlay map[string]string) map[strin
 }
 
 func (h *Host) getPluginRecord(ctx context.Context, pluginInstanceID string) (registry.PluginRecord, error) {
-	session, err := sessionctx.Require(ctx)
+	session, err := h.requireUserSession(ctx)
 	if err != nil {
 		return registry.PluginRecord{}, err
 	}
@@ -3988,7 +4019,7 @@ func (h *Host) getPluginRecord(ctx context.Context, pluginInstanceID string) (re
 }
 
 func (h *Host) listPluginRecords(ctx context.Context) ([]registry.PluginRecord, error) {
-	session, err := sessionctx.Require(ctx)
+	session, err := h.requireUserSession(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -4003,7 +4034,7 @@ func (h *Host) listPluginRecords(ctx context.Context) ([]registry.PluginRecord, 
 }
 
 func (h *Host) putPluginRecord(ctx context.Context, record registry.PluginRecord, now time.Time) (registry.PluginRecord, error) {
-	session, err := sessionctx.Require(ctx)
+	session, err := h.requireUserSession(ctx)
 	if err != nil {
 		return registry.PluginRecord{}, err
 	}
@@ -4014,7 +4045,7 @@ func (h *Host) putPluginRecord(ctx context.Context, record registry.PluginRecord
 }
 
 func (h *Host) setPluginEnableState(ctx context.Context, pluginInstanceID string, state registry.EnableState, reason string, now time.Time) (registry.PluginRecord, error) {
-	session, err := sessionctx.Require(ctx)
+	session, err := h.requireUserSession(ctx)
 	if err != nil {
 		return registry.PluginRecord{}, err
 	}
@@ -4029,7 +4060,7 @@ func (h *Host) setPluginEnableState(ctx context.Context, pluginInstanceID string
 }
 
 func (h *Host) bumpPluginRevokeEpoch(ctx context.Context, pluginInstanceID string, now time.Time) (registry.PluginRecord, error) {
-	session, err := sessionctx.Require(ctx)
+	session, err := h.requireUserSession(ctx)
 	if err != nil {
 		return registry.PluginRecord{}, err
 	}
@@ -4044,7 +4075,7 @@ func (h *Host) bumpPluginRevokeEpoch(ctx context.Context, pluginInstanceID strin
 }
 
 func (h *Host) getAuthorizationSnapshot(ctx context.Context, pluginInstanceID string) (registry.AuthorizationSnapshot, error) {
-	session, err := sessionctx.Require(ctx)
+	session, err := h.requireUserSession(ctx)
 	if err != nil {
 		return registry.AuthorizationSnapshot{}, err
 	}
@@ -4056,7 +4087,7 @@ func (h *Host) getAuthorizationSnapshot(ctx context.Context, pluginInstanceID st
 }
 
 func (h *Host) listAuthorizationSnapshots(ctx context.Context) ([]registry.AuthorizationSnapshot, error) {
-	session, err := sessionctx.Require(ctx)
+	session, err := h.requireUserSession(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -4975,7 +5006,7 @@ func (h *Host) withSessionScopeReservation(
 }
 
 func (h *Host) MintConnectionGrant(ctx context.Context, req MintConnectionGrantRequest) (result connectivity.ConnectionGrant, retErr error) {
-	session, err := requireUserSession(ctx)
+	session, err := h.requireUserSession(ctx)
 	if err != nil {
 		return connectivity.ConnectionGrant{}, err
 	}
@@ -5069,7 +5100,7 @@ func connectorResourceScope(m manifest.Manifest, connectorID string, session ses
 }
 
 func (h *Host) MintNetworkHandleGrant(ctx context.Context, req MintConnectionGrantRequest) (result NetworkHandleGrantResult, retErr error) {
-	session, err := requireUserSession(ctx)
+	session, err := h.requireUserSession(ctx)
 	if err != nil {
 		return NetworkHandleGrantResult{}, err
 	}
@@ -5143,7 +5174,7 @@ func (h *Host) MintNetworkHandleGrant(ctx context.Context, req MintConnectionGra
 }
 
 func (h *Host) MintStorageHandleGrant(ctx context.Context, req MintStorageHandleGrantRequest) (result StorageHandleGrantResult, retErr error) {
-	session, err := requireUserSession(ctx)
+	session, err := h.requireUserSession(ctx)
 	if err != nil {
 		return StorageHandleGrantResult{}, err
 	}
@@ -5510,7 +5541,7 @@ func (h *Host) DeleteExportedPluginData(ctx context.Context, req DeleteExportDat
 }
 
 func (h *Host) GetSettingsSchema(ctx context.Context, req GetSettingsRequest) (SettingsSchemaResult, error) {
-	session, err := requireUserSession(ctx)
+	session, err := h.requireUserSession(ctx)
 	if err != nil {
 		return SettingsSchemaResult{}, err
 	}
@@ -5546,7 +5577,7 @@ func (h *Host) GetSettingsSchema(ctx context.Context, req GetSettingsRequest) (S
 }
 
 func (h *Host) GetPluginSettings(ctx context.Context, req GetSettingsRequest) (SettingsResult, error) {
-	session, err := requireUserSession(ctx)
+	session, err := h.requireUserSession(ctx)
 	if err != nil {
 		return SettingsResult{}, err
 	}
@@ -5580,7 +5611,7 @@ func (h *Host) GetPluginSettings(ctx context.Context, req GetSettingsRequest) (S
 }
 
 func (h *Host) PatchPluginSettings(ctx context.Context, req PatchSettingsRequest) (result SettingsResult, retErr error) {
-	session, err := requireUserSession(ctx)
+	session, err := h.requireUserSession(ctx)
 	if err != nil {
 		return SettingsResult{}, err
 	}
@@ -5683,7 +5714,7 @@ func (h *Host) ImportPluginData(ctx context.Context, req ImportDataRequest) (res
 }
 
 func (h *Host) BindSecretRef(ctx context.Context, req SecretBindRequest) (retErr error) {
-	session, err := requireUserSession(ctx)
+	session, err := h.requireUserSession(ctx)
 	if err != nil {
 		return err
 	}
@@ -5714,7 +5745,7 @@ func (h *Host) BindSecretRef(ctx context.Context, req SecretBindRequest) (retErr
 }
 
 func (h *Host) TestSecretRef(ctx context.Context, req SecretTestRequest) (retErr error) {
-	session, err := requireUserSession(ctx)
+	session, err := h.requireUserSession(ctx)
 	if err != nil {
 		return err
 	}
@@ -5745,7 +5776,7 @@ func (h *Host) TestSecretRef(ctx context.Context, req SecretTestRequest) (retErr
 }
 
 func (h *Host) DeleteSecretRef(ctx context.Context, req SecretDeleteRequest) (retErr error) {
-	session, err := requireUserSession(ctx)
+	session, err := h.requireUserSession(ctx)
 	if err != nil {
 		return err
 	}
