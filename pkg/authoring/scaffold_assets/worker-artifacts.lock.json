@@ -5,7 +5,7 @@
   "canonical_builder": "linux/amd64",
   "canonical_image": "docker.io/library/rust:1.98.0-bookworm@sha256:4e4a7e7939c17991ab35f2b8c2e67593980f771d28f6b1254b1850f860fd0c7f",
   "source_files": {
-    "Cargo.lock": "8f106e8e805c476e727ed7ef3771c60581aeb8bfbc2543b528f492d0b4816c9c",
+    "Cargo.lock": "ffb15c909f39d4a549989953718ed047e875f0db9b0e61c59019e4bee511ec30",
     "Cargo.toml": "dcb47f74e9509fa4059e0ad61a1f5cf44d1e41bd82a59c061a8dd78a1dafb041",
     "crates/redevplugin-worker-sdk/Cargo.toml": "2b658c690b4e39b72b12308afd590a04a52b864500ee9fecdb8b8cffdccfd749",
     "crates/redevplugin-worker-sdk/LICENSE": "c2ef56768227918d97d210272f390b19cda62865ff23829278f5c0a7cba5051b",
