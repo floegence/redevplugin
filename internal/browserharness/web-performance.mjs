@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { appendFile, readFile, writeFile } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { createRequire } from 'node:module';
+import { pathToFileURL } from 'node:url';
 import os from 'node:os';
 import { chromium } from 'playwright';
 
@@ -17,14 +19,22 @@ export async function measureWebPerformance(url) {
   // The macOS headless shell's GPU helper cannot always locate its ICU data.
   // Measure with the matching complete browser and its normal GPU process.
   const fullChromium = process.platform === 'darwin';
-  const browser = await chromium.launch({ headless: true, ...(fullChromium ? {
+  const localBrowser = process.env.REDEVPLUGIN_LOCAL_CHROMIUM_WS;
+  if (localBrowser && !/^ws:\/\/127\.0\.0\.1:[1-9]\d{0,4}\/devtools\/browser\/[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/.test(localBrowser)) throw new Error('Expected a local qualification browser');
+  const browser = localBrowser ? await chromium.connectOverCDP(localBrowser) : await chromium.launch({ headless: true, chromiumSandbox: true, ...(fullChromium ? {
     channel: 'chromium',
     ...(process.env.TMPDIR ? {env: {...process.env, MAC_CHROMIUM_TMPDIR: process.env.MAC_CHROMIUM_TMPDIR || process.env.TMPDIR}} : {}),
   } : {}) });
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   const errors = [];
-  page.on('pageerror', error => errors.push(error.message));
+  let page;
   try {
+    if (localBrowser) {
+      const registry = new URL('browsers.json', pathToFileURL(createRequire(import.meta.url).resolve('playwright-core/package.json')));
+      const pinned = JSON.parse(await readFile(registry, 'utf8')).browsers.find(entry => entry.name === 'chromium');
+      assert.equal(browser.version(), pinned.browserVersion, 'qualification must use the pinned Chromium version');
+    }
+    page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    page.on('pageerror', error => errors.push(error.message));
     const count = specifications.find(item => item.id === 'ui.web-opening').sample_count;
     for (let index = 0; index < count; index++) {
       const started = performance.now();
@@ -137,7 +147,7 @@ export async function measureWebPerformance(url) {
       await appendFile(output, JSON.stringify({ id: specification.id, gate, status: 'pass', sample_count: values.length, metrics }) + '\n', { mode: 0o600 });
     }
     console.log(JSON.stringify({ web_performance_diagnostic: diagnosticPath, profiles: diagnostic.profiles.map(profile => ({ request_delay_ms: profile.request_delay_ms, method_samples: profile.method_roundtrip_ms.length, resource_samples: profile.resource_roundtrip_ms.length, closed_surface_count: profile.closed_surface_count })) }));
-  } finally { await page.close(); await browser.close(); }
+  } finally { await page?.close(); await browser.close(); }
 }
 
 // Supplemental baselines retain raw samples without inventing a latency/RSS
