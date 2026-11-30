@@ -15,6 +15,7 @@ const commonInputs = ["scripts/", ".githooks/", "AGENTS.md", ".node-version", "r
 export const stages = [
   { id: "prepare", fresh: true, kind: "environment", command: "npm ci && go mod download && cargo fetch --locked && rustup target add wasm32-unknown-unknown && npx playwright install chromium && node scripts/redevplugin_gate.mjs --resources" },
   { id: "audit", fresh: true, command: "REDEVPLUGIN_INSTALL_AUDIT_TOOLS=1 ./scripts/check_redevplugin_release_audit.sh" },
+  { id: "codeql", fresh: true, command: "bash scripts/check_redevplugin_codeql.sh" },
   { id: "contracts", command: "npm run check:contracts" },
   { id: "go", command: "test -z \"$(gofmt -l .)\" && go list ./cmd/... ./examples/... ./pkg/... && go test -p=1 ./cmd/... ./examples/... ./pkg/... ./internal/resourceio ./internal/controlstore ./internal/dataupgradecontract && golangci-lint run ./cmd/... ./examples/... ./pkg/..." },
   { id: "web", command: "REDEVPLUGIN_WEB_EVIDENCE_DIR=dist/web-pre-push npm run check:web", outputs: ["packages/redevplugin-contracts/dist", "packages/redevplugin-ui/dist", "dist/web-pre-push"] },

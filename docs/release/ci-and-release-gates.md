@@ -15,6 +15,13 @@ checks repository diffs, Go and Rust formatting, shell and JavaScript syntax,
 and the policy that keeps complex work out of cloud CI. It does not install
 browsers, run Docker, build packages, or execute the complete tests.
 
+Local pre-push scans the committed source with the CodeQL CLI bundle 2.27.3.
+Install the bundle in `PATH` or set `REDEVPLUGIN_CODEQL_CLI` to its executable.
+The Actions, Go, JavaScript/TypeScript and Rust code-scanning suites produce
+SARIF reports in the gate evidence directory under `codeql/`. Go uses autobuild.
+Extraction, analysis and invalid report errors fail the gate. Each report retains
+all findings for security review.
+
 Example and scaffold worker binaries use Linux/amd64 as the canonical Rust
 build host. The committed `examples/plugins/worker-artifacts.lock.json` and
 `pkg/authoring/scaffold_assets/worker-artifacts.lock.json` bind the exact WASM

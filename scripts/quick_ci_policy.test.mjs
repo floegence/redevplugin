@@ -66,6 +66,7 @@ test("tree whitespace gate catches an error retained from an earlier pushed comm
 });
 
 test("complex scheduled CI is not retained outside the main pre-push gate", () => {
+  assert.throws(() => readFileSync(new URL("../.github/workflows/codeql.yml", import.meta.url)), { code: "ENOENT" });
   assert.throws(
     () => readFileSync(new URL("../.github/workflows/stress.yml", import.meta.url), "utf8"),
     { code: "ENOENT" },
