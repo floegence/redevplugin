@@ -1,5 +1,9 @@
 # Changelog
 
+## v3.46.0
+
+- A host can transfer a standalone schedule ledger into its own database schema with `schedule.HandoffLedger`. One transaction delivers every plan and dispatch receipt under its retained identity, including unresolved submissions.
+
 ## v3.45.0
 
 - Hosts may bind a persistent environment ID to an existing plugin storage partition with `host.BindEnvironmentStorage`. Control schema 9 preserves package, grant and private-data identities. Conflicting partition ownership requires operator reconciliation.

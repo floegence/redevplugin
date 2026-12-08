@@ -70,6 +70,7 @@ const expectedCanonicalContracts = [
   "contract:plugin/security-summary-fixtures.json",
   "contract:plugin/session-scope-v1.schema.json",
   "contract:plugin/source-manifest.schema.json",
+  "contract:plugin/standalone-schedule-handoff.json",
   "contract:plugin/storage-control.schema.json",
   "contract:plugin/stored-manifest.schema.json",
   "contract:plugin/surface-methods.schema.json",

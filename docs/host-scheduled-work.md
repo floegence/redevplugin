@@ -9,6 +9,18 @@ Agent execution and report artifacts. The database is initialized atomically at
 schema 2. The exact released schema 1 is verified and atomically upgraded without
 rewriting plans or receipts. Unknown, drifted or future stores are rejected before mutation.
 
+A host taking ownership of a standalone ledger can use `InspectLedger` for
+read-only preflight and `HandoffLedger` for atomic migration of schema 1 or 2.
+The host holds the exclusive `<database>.lock` lease and supplies a writable
+SQLite transaction. `LedgerReceiver.Begin` creates the successor tables. The
+receiver gets every typed plan, followed by every typed claim, including history
+beyond the ordinary 1,000-row view. All receiver writes use that transaction.
+An interrupted dispatch transfers as unknown with its original identity. After
+receipt delivery the library removes only its own schema. The host verifies and
+marks its successor before committing. Any error requires rollback. A committed
+successor opens with its own owner and older schedulers reject it. The plugin
+Host control database and its interval jobs have a separate ownership contract.
+
 A trusted host resolves an `Owner`, writes a versioned `Plan` with compare-and-swap,
 and runs `Store.Run` with a `Dispatcher`. `Submit` must reauthorize and use
 `Claim.ID` as the downstream idempotency identity. It returns a prompt admission

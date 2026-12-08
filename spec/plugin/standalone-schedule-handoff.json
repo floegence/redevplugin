@@ -1,0 +1,9 @@
+{
+  "source_versions": [1, 2],
+  "source": "standalone_schedule_ledger",
+  "ownership": "exclusive_file_lease",
+  "atomicity": "caller_transaction",
+  "order": ["initialize_receiver", "all_plans", "all_claims", "retire_source_schema"],
+  "interrupted_dispatch": {"state": "unknown", "outcome": "dispatch_interrupted"},
+  "retains": ["owner", "plan_revision", "next_at", "claim_id", "scheduled_at", "payload", "reference", "outcome"]
+}

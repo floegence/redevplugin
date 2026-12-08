@@ -109,7 +109,13 @@ func Open(path string) (*Store, error) {
 	}
 	return &Store{db: db, lock: lock}, nil
 }
-func verifyStore(db *sql.DB) error {
+
+type ledgerReader interface {
+	Query(string, ...any) (*sql.Rows, error)
+	QueryRow(string, ...any) *sql.Row
+}
+
+func verifyStore(db ledgerReader) error {
 	var appID, version int
 	if err := db.QueryRow("PRAGMA user_version").Scan(&version); err != nil {
 		return err
