@@ -5,7 +5,7 @@
   "canonical_builder": "linux/amd64",
   "canonical_image": "docker.io/library/rust:1.98.0-bookworm@sha256:4e4a7e7939c17991ab35f2b8c2e67593980f771d28f6b1254b1850f860fd0c7f",
   "source_files": {
-    "Cargo.lock": "7c0b5cf0d3fefff0e85da5ebe3288aa21ef244691a13ea0fd151dd69d2fa1458",
+    "Cargo.lock": "f666c5b7a7aaa3a50b7b01dc64d354bda4ec92eae3313fc375b52a6ed6397f08",
     "Cargo.toml": "24b2350d7f9dcc077e91c20bd4756d021a4036d28542043c4ecb0b792a049405",
     "crates/redevplugin-worker-sdk/Cargo.toml": "c95dfafd370f24e96855e6a0ac2e3f45a2218c90e75313d41593ec9964edba23",
     "crates/redevplugin-worker-sdk/LICENSE": "c2ef56768227918d97d210272f390b19cda62865ff23829278f5c0a7cba5051b",
@@ -35,8 +35,8 @@
     "scripts/canonical_wasm_builder.mjs": "5a71f33f75cb42fbae5781af058177b30d3fccfea4df00392e6d86480d569a98"
   },
   "artifacts": {
-    "examples/plugins/memos/workers/memos.wasm": "8c500483e0c58756f7693dd31866b5b52537c6e19fe02e0feb0d81a6cdc97751",
-    "examples/plugins/sky-strike/workers/sky-strike.wasm": "b7ef2275e925a06c8a00a08fd3a1ac108ddf3793ca0cd20c8c516f119050f72d",
-    "examples/plugins/weather/workers/weather.wasm": "b9fe0d41d51d3b78263b8d45932148aa8c93e817074430237ab699f99e189cae"
+    "examples/plugins/memos/workers/memos.wasm": "bc5b744334c91e1ee3f4ebede50774d82025e2434d6aa0b80063b96be0a23dc2",
+    "examples/plugins/sky-strike/workers/sky-strike.wasm": "050d0f9d2e2142e62fd7f7895f3255fdf2babd7f8c45e996d0546eed67072862",
+    "examples/plugins/weather/workers/weather.wasm": "a41ae09b744c7fbf18df8d2e357023db65159846e61146abace03303398e8356"
   }
 }
