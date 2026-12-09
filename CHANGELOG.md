@@ -3,6 +3,7 @@
 ## v3.46.0
 
 - A host can transfer a standalone schedule ledger into its own database schema with `schedule.HandoffLedger`. One transaction delivers every plan and dispatch receipt under its retained identity, including unresolved submissions.
+- The runtime uses Wasmtime 50.0.4. The runtime and Worker SDK require serde_json 1.0.157 or later in the 1.x series.
 
 ## v3.45.0
 
