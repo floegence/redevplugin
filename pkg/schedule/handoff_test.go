@@ -86,7 +86,11 @@ func TestInspectLedgerRejectsUnreleasedVersion(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	defer tx.Rollback()
+	defer func() {
+		if err := tx.Rollback(); err != nil {
+			t.Errorf("roll back test transaction: %v", err)
+		}
+	}()
 	if _, e = tx.Exec(`PRAGMA user_version=99`); e != nil {
 		t.Fatal(e)
 	}
