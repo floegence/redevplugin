@@ -1234,7 +1234,7 @@ func TestAuthorTemplatePinsConsumerToolchainAndAuditedOverrides(t *testing.T) {
 	if err := json.Unmarshal(raw, &pkg); err != nil {
 		t.Fatal(err)
 	}
-	if pkg.Overrides["dompurify"] != "3.4.17" || pkg.Overrides["katex"] != "0.18.2" {
+	if pkg.Overrides["dompurify"] != "3.5.1" || pkg.Overrides["katex"] != "0.18.2" {
 		t.Fatalf("overrides = %+v", pkg.Overrides)
 	}
 }

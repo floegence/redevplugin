@@ -326,7 +326,7 @@ func scaffoldPackageJSON(platformVersion string) string {
     "solid-js": "1.9.17"
   },
   "overrides": {
-    "dompurify": "3.4.17",
+    "dompurify": "3.5.1",
     "katex": "0.18.2"
   },
   "devDependencies": {
