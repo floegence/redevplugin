@@ -80,7 +80,7 @@ for (const mode of ["implicit", "explicit", "no-sdk", "newer-context"]) test(`fi
     const page = await browser.newPage();
     const errors = []; page.on("pageerror", error => errors.push(error.message));
     await page.goto(parentOrigin + "/parent");
-    await page.waitForFunction(() => window.appReady, null, { timeout: 5000 });
+    await page.waitForFunction(() => window.appReady, null, { polling: 50, timeout: 5000 });
     const frame = page.frames().find(frame => frame.url().startsWith(childOrigin));
     const first = await frame.evaluate(() => samples[0]);
     assert.equal(first.color, "rgb(23, 23, 23)", "theme transition must finish before reveal");
@@ -103,7 +103,7 @@ for (const mode of ["implicit", "explicit", "no-sdk", "newer-context"]) test(`fi
     assert.equal(later.transition, true, "interaction transitions remain enabled");
     assert.equal(later.opacity, "0", "new runtime entrance animations remain enabled");
     await page.evaluate(context => bridge.postMessage({type:'redevplugin.surface.context',context}), {...context,revision:3,appearance:{...context.appearance,color_scheme:'light'}});
-    await frame.waitForFunction(count => samples.length === count, mode === "newer-context" ? 3 : 2);
+    await frame.waitForFunction(count => samples.length === count, mode === "newer-context" ? 3 : 2, { polling: 50 });
     const updated = await frame.evaluate(() => ({ snapshot:samples.at(-1),later:document.querySelector('#later').getAnimations()[0]?.playState }));
     assert.equal(updated.later, "running", "later contexts cannot finish runtime animations");
     assert.deepEqual(errors, []);

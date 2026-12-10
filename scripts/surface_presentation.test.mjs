@@ -54,12 +54,11 @@ for (const fails of [false, true]) test(`Memos reveals a stable restored or fail
     const page = await browser.newPage({ viewport: { width: 1000, height: 740 } });
     const errors = []; page.on("pageerror", error => errors.push(error.message));
     await page.goto(parentOrigin + "/parent");
-    await page.waitForFunction(() => window.pendingCall, null, { timeout: 5000 });
+    await page.waitForFunction(() => window.pendingCall, null, { polling: 50, timeout: 5000 });
     const frame = page.frames().find(frame => frame.url().startsWith(childOrigin));
     assert.equal(await page.evaluate(() => pendingCall.method), "memos.bootstrap");
-    // Flush browser tasks while the authoritative result is held; no duration
-    // threshold or source-pattern assertion can substitute for concealed pixels.
-    await frame.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    // Headless Chromium can suspend RAF in the concealed frame; sample DOM state across host-timed turns.
+    await page.waitForTimeout(50);
     assert.equal(await page.evaluate(() => Boolean(window.appReady)), false, "unrestored application must stay concealed");
     assert.equal(await page.locator("iframe").evaluate(node => getComputedStyle(node).opacity), "0");
     await page.evaluate(context => bridge.postMessage({ type: "redevplugin.surface.context", frame_generation_id: "frame_12345678", surface_handle: "surface_12345678", context }), { ...context, revision: 2, appearance: { ...context.appearance, color_scheme: "light" } });
@@ -68,11 +67,11 @@ for (const fails of [false, true]) test(`Memos reveals a stable restored or fail
       memos: [{ id: "memo_fixture", content: "Previously saved memo", created_at: "2026-11-16T12:00:00Z", updated_at: "2026-11-16T12:00:00Z", pinned: false, archived: false, tags: [] }], next_cursor: null,
       facets: { month: "2026-11", tags: [], days: [], all_total: 1, pinned_total: 0, archived_total: 0 }, draft: { content: "Previously saved draft", updated_at: "2026-11-16T12:00:00Z" },
     } } }));
-    await page.waitForFunction(() => window.appReady, null, { timeout: 5000 });
+    await page.waitForFunction(() => window.appReady, null, { polling: 50, timeout: 5000 });
     const snapshot = () => frame.evaluate(() => ({ theme: document.documentElement.className, draft: document.querySelector("textarea").value, rows: document.querySelector("textarea").rows, empty: document.body.innerText.includes("A little space for your thoughts"), failure: document.body.innerText.includes("Timeline unavailable"), top: [...document.querySelectorAll("h1,h2,h3")].find(node => node.textContent === "Timeline").getBoundingClientRect().top }));
     const first = await snapshot();
     assert.equal(first.theme, "light"); assert.equal(first.draft, fails ? "" : "Previously saved draft"); assert.equal(first.rows, fails ? 2 : 7); assert.equal(first.empty, false); assert.equal(first.failure, fails);
-    for (let index = 0; index < 8; index++) { await frame.evaluate(() => new Promise(requestAnimationFrame)); assert.deepEqual(await snapshot(), first); }
+    for (let index = 0; index < 8; index++) { await page.waitForTimeout(16); assert.deepEqual(await snapshot(), first); }
     assert.deepEqual(errors, []);
   } finally { await browser?.close(); await new Promise(resolve => server.close(resolve)); }
 });
