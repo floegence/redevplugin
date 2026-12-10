@@ -1,4 +1,11 @@
 import { chromium } from "playwright";
+import { resolve } from "node:path";
+
+export function authorEvidencePath(name) {
+  const artifactsDirectory = process.env.FLOEGENCE_TEST_ARTIFACTS;
+  if (!artifactsDirectory) throw new Error("FLOEGENCE_TEST_ARTIFACTS is required for browser evidence");
+  return resolve(artifactsDirectory, name);
+}
 
 export function launchAuthorBrowser() {
   // The macOS shell's separate GPU helper can fail to locate its ICU bundle.

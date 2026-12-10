@@ -4,7 +4,7 @@ import {tmpdir} from "node:os";
 import {join,resolve} from "node:path";
 import {spawn,spawnSync} from "node:child_process";
 import {buildRustSourcePackages} from "./rust_source_packages.mjs";
-import {launchAuthorBrowser} from "./author_browser.mjs";
+import {authorEvidencePath,launchAuthorBrowser} from "./author_browser.mjs";
 const repo=resolve(import.meta.dirname,".."),cli=resolve(process.argv[2]??"dist/author-cli");
 const root=await mkdtemp(join(tmpdir(),"redevplugin-author-consumer-"));
 const version=(await readFile(join(repo,"VERSION"),"utf8")).trim();
@@ -101,7 +101,7 @@ try{
  const current=await page.evaluate(async()=>await(await fetch("/dev/status")).json());
  assert.equal((await fetch(new URL(nextURL).origin+"/dev/status")).status,403);
  assert.equal(current.persistent,true);
- await page.screenshot({path:join(repo,"dist/author-consumer-preview.png"),fullPage:true});
+ await page.screenshot({path:authorEvidencePath("author-consumer-preview.png"),fullPage:true});
  console.log(JSON.stringify({schema_version:"redevplugin.author-consumer-evidence.v1",platform_version:version,evidence,acceptance:["five original template builds and tests","action-free pure Web preview without Worker runtime or idle method receiver","packed npm consumer","manual draft preservation","cancel application","fresh authority after apply","typecheck failure retention","data after process restart"]},null,2));
 } catch(error){
  const diagnostics=await browser?.contexts()[0]?.pages()[0]?.evaluate(()=>({confirmation:document.querySelector("#confirmation")?.textContent,open:document.querySelector("#confirmation")?.open,active:document.activeElement?.outerHTML})).catch(()=>undefined);

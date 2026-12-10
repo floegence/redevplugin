@@ -4,7 +4,7 @@ import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {spawn,spawnSync} from 'node:child_process';
 import {build} from 'esbuild';
-import {launchAuthorBrowser} from './author_browser.mjs';
+import {authorEvidencePath,launchAuthorBrowser} from './author_browser.mjs';
 const repo=resolve(import.meta.dirname,'..');
 assert.ok(['--candidate','--published'].includes(process.argv[2]) && process.argv[3], 'usage: embedding_browser_smoke.mjs --candidate <cli> | --published <version>');
 const published=process.argv[2]==='--published';
@@ -57,7 +57,7 @@ try{
    assert.equal(await frame.locator('body').evaluate(element => getComputedStyle(element).backgroundColor), scheme === 'dark' ? 'rgb(17, 19, 21)' : 'rgb(250, 249, 246)');
   }
   assert.deepEqual(frames.map(frame => frame.url()), initialFrames, 'theme updates must retain both live frames');
-  await page.locator('#surfaces > section').first().screenshot({path:join(repo,'dist',`author-template-${scheme}.png`)});
+  await page.locator('#surfaces > section').first().screenshot({path:authorEvidencePath(`author-template-${scheme}.png`)});
  }
  await page.setViewportSize({width:720,height:800});
  for (const frame of frames) {
