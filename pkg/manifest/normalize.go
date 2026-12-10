@@ -31,11 +31,30 @@ func decodeManifest(r io.Reader, stored bool) (Manifest, []byte, error) {
 	if len(raw) == 0 || len(raw) > 1<<20 {
 		return Manifest{}, nil, fmt.Errorf("manifest exceeds 1 MiB")
 	}
+	if stored {
+		var header struct {
+			SchemaVersion string `json:"schema_version"`
+		}
+		if err := json.Unmarshal(raw, &header); err != nil {
+			return Manifest{}, nil, err
+		}
+		if header.SchemaVersion == SchemaVersionV9 {
+			canonical, err := canonicaljson.CanonicalJSON(raw)
+			if err != nil {
+				return Manifest{}, nil, err
+			}
+			decoded, err := decodeV9Stored(raw)
+			if err != nil {
+				return Manifest{}, nil, err
+			}
+			return decoded, canonical, nil
+		}
+	}
 	canonical, err := canonicalManifestJSON(raw)
 	if err != nil {
 		return Manifest{}, nil, err
 	}
-	decoded, err := decodeV9(raw, stored)
+	decoded, err := decodeV10(raw)
 	if err != nil {
 		return Manifest{}, nil, err
 	}
@@ -49,7 +68,7 @@ func canonicalManifestJSON(raw []byte) ([]byte, error) {
 	if err := json.Unmarshal(raw, &header); err != nil {
 		return nil, err
 	}
-	if header.SchemaVersion != SchemaVersionV9 {
+	if header.SchemaVersion != SchemaVersionV10 {
 		return nil, ValidationError{Field: "schema_version", Message: "unsupported manifest schema"}
 	}
 	return canonicaljson.CanonicalJSON(raw)
@@ -65,11 +84,11 @@ func MarshalCanonical(current Manifest) ([]byte, error) {
 	if err := Validate(current); err != nil {
 		return nil, err
 	}
-	document := v9Document{
+	document := v10Document{
 		DataUpgrade:        current.DataUpgrade,
 		SchemaVersion:      current.SchemaVersion,
 		Publisher:          current.Publisher,
-		Plugin:             v9Plugin{PluginID: current.Plugin.PluginID, DisplayName: current.Plugin.DisplayName, Version: current.Plugin.Version},
+		App:                v10App{AppID: current.App.AppID, DisplayName: current.App.DisplayName, Version: current.App.Version},
 		API:                current.API,
 		Permissions:        append([]PermissionID{}, current.Permissions...),
 		Surfaces:           append([]SurfaceSpec{}, current.Surfaces...),
@@ -96,7 +115,27 @@ func MarshalCanonical(current Manifest) ([]byte, error) {
 	return canonicalManifestJSON(raw)
 }
 
-type v9Document struct {
+type v10Document struct {
+	DataUpgrade        *DataUpgradeSpec     `json:"data_upgrade,omitempty"`
+	SchemaVersion      string               `json:"schema_version"`
+	Publisher          Publisher            `json:"publisher"`
+	App                v10App               `json:"app"`
+	API                PublicAPIRequirement `json:"api"`
+	Permissions        []PermissionID       `json:"permissions"`
+	Presentation       v10Presentation      `json:"presentation"`
+	Surfaces           []SurfaceSpec        `json:"surfaces"`
+	CapabilityBindings []CapabilityBinding  `json:"capability_bindings,omitempty"`
+	Workers            []v9Worker           `json:"workers"`
+	Methods            []MethodSpec         `json:"methods"`
+	Storage            *StorageSpec         `json:"storage,omitempty"`
+	NetworkAccess      *NetworkAccessSpec   `json:"network_access,omitempty"`
+	Process            *ProcessSpec         `json:"process,omitempty"`
+	Background         *BackgroundSpec      `json:"background,omitempty"`
+	Settings           *SettingsSpec        `json:"settings,omitempty"`
+	Intents            []IntentSpec         `json:"intents,omitempty"`
+}
+
+type v9StoredDocument struct {
 	DataUpgrade        *DataUpgradeSpec     `json:"data_upgrade,omitempty"`
 	SchemaVersion      string               `json:"schema_version"`
 	Publisher          Publisher            `json:"publisher"`
@@ -122,23 +161,13 @@ type v9Plugin struct {
 	Version     string `json:"version"`
 }
 
-type v9Presentation struct {
-	Category PluginCategory        `json:"category,omitempty"`
-	Icon     *PresentationIconSpec `json:"icon,omitempty"`
-	Locales  struct {
-		Default string `json:"default"`
-	} `json:"locales"`
+type v10App struct {
+	AppID       string `json:"app_id"`
+	DisplayName string `json:"display_name"`
+	Version     string `json:"version"`
 }
 
-type v9Worker struct {
-	WorkerID         string     `json:"worker_id"`
-	Artifact         string     `json:"artifact"`
-	Mode             WorkerMode `json:"mode"`
-	Scope            string     `json:"scope"`
-	MemoryLimitBytes int64      `json:"memory_limit_bytes"`
-}
-
-func decodeV9(raw []byte, stored bool) (Manifest, error) {
+func decodeV9Stored(raw []byte) (Manifest, error) {
 	var fields map[string]json.RawMessage
 	if err := json.Unmarshal(raw, &fields); err != nil {
 		return Manifest{}, err
@@ -146,14 +175,14 @@ func decodeV9(raw []byte, stored bool) (Manifest, error) {
 	if value, present := fields["data_upgrade"]; present && bytes.Equal(bytes.TrimSpace(value), []byte("null")) {
 		return Manifest{}, ValidationError{Field: "data_upgrade", Message: "must be an object when present"}
 	}
-	var document v9Document
+	var document v9StoredDocument
 	decoder := json.NewDecoder(bytes.NewReader(raw))
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&document); err != nil {
 		return Manifest{}, err
 	}
 	if document.SchemaVersion != SchemaVersionV9 {
-		return Manifest{}, ValidationError{Field: "schema_version", Message: "must be redevplugin.manifest.v9"}
+		return Manifest{}, ValidationError{Field: "schema_version", Message: "stored reader only accepts redevplugin.manifest.v9"}
 	}
 	for _, required := range []struct {
 		field   string
@@ -180,7 +209,7 @@ func decodeV9(raw []byte, stored bool) (Manifest, error) {
 		DataUpgrade:        document.DataUpgrade,
 		SchemaVersion:      SchemaVersionV9,
 		Publisher:          document.Publisher,
-		Plugin:             Plugin{PluginID: document.Plugin.PluginID, DisplayName: document.Plugin.DisplayName, Version: document.Plugin.Version},
+		App:                App{AppID: document.Plugin.PluginID, DisplayName: document.Plugin.DisplayName, Version: document.Plugin.Version},
 		API:                normalizedAPI,
 		Permissions:        permissions,
 		Presentation:       PresentationSpec{Category: document.Presentation.Category, DefaultLocale: document.Presentation.Locales.Default, Summary: document.Plugin.DisplayName, Description: []string{document.Plugin.DisplayName}, Highlights: []string{}, Keywords: []string{document.Plugin.DisplayName}, Localizations: []PresentationLocalizationSpec{}, Icon: document.Presentation.Icon},
@@ -198,7 +227,7 @@ func decodeV9(raw []byte, stored bool) (Manifest, error) {
 		current.Workers = append(current.Workers, WorkerSpec{WorkerID: worker.WorkerID, Artifact: worker.Artifact, Mode: worker.Mode, Scope: worker.Scope, MemoryLimitBytes: worker.MemoryLimitBytes})
 	}
 	preWeb := false
-	if stored && len(current.Surfaces) > 0 && current.Surfaces[0].Web.Root == "" {
+	if len(current.Surfaces) > 0 && current.Surfaces[0].Web.Root == "" {
 		var surfaces []map[string]json.RawMessage
 		if err := json.Unmarshal(fields["surfaces"], &surfaces); err != nil {
 			return Manifest{}, err
@@ -210,7 +239,98 @@ func decodeV9(raw []byte, stored bool) (Manifest, error) {
 			}
 		}
 	}
-	if err := validate(current, preWeb); err != nil {
+	validation := current
+	validation.SchemaVersion = SchemaVersionV10
+	if err := validate(validation, preWeb); err != nil {
+		return Manifest{}, err
+	}
+	return current, nil
+}
+
+type v9Presentation struct {
+	Category AppCategory           `json:"category,omitempty"`
+	Icon     *PresentationIconSpec `json:"icon,omitempty"`
+	Locales  struct {
+		Default string `json:"default"`
+	} `json:"locales"`
+}
+
+type v10Presentation struct {
+	Category AppCategory           `json:"category,omitempty"`
+	Icon     *PresentationIconSpec `json:"icon,omitempty"`
+	Locales  struct {
+		Default string `json:"default"`
+	} `json:"locales"`
+}
+
+type v9Worker struct {
+	WorkerID         string     `json:"worker_id"`
+	Artifact         string     `json:"artifact"`
+	Mode             WorkerMode `json:"mode"`
+	Scope            string     `json:"scope"`
+	MemoryLimitBytes int64      `json:"memory_limit_bytes"`
+}
+
+func decodeV10(raw []byte) (Manifest, error) {
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &fields); err != nil {
+		return Manifest{}, err
+	}
+	if value, present := fields["data_upgrade"]; present && bytes.Equal(bytes.TrimSpace(value), []byte("null")) {
+		return Manifest{}, ValidationError{Field: "data_upgrade", Message: "must be an object when present"}
+	}
+	var document v10Document
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&document); err != nil {
+		return Manifest{}, err
+	}
+	if document.SchemaVersion != SchemaVersionV10 {
+		return Manifest{}, ValidationError{Field: "schema_version", Message: "must be redevplugin.manifest.v10"}
+	}
+	for _, required := range []struct {
+		field   string
+		present bool
+	}{
+		{field: "permissions", present: document.Permissions != nil},
+		{field: "surfaces", present: document.Surfaces != nil},
+		{field: "workers", present: document.Workers != nil},
+		{field: "methods", present: document.Methods != nil},
+	} {
+		if !required.present {
+			return Manifest{}, ValidationError{Field: required.field, Message: "is required"}
+		}
+	}
+	normalizedAPI, err := normalizePublicAPI(document.API)
+	if err != nil {
+		return Manifest{}, err
+	}
+	permissions, err := normalizePermissions(document.Permissions)
+	if err != nil {
+		return Manifest{}, err
+	}
+	current := Manifest{
+		DataUpgrade:        document.DataUpgrade,
+		SchemaVersion:      SchemaVersionV10,
+		Publisher:          document.Publisher,
+		App:                App{AppID: document.App.AppID, DisplayName: document.App.DisplayName, Version: document.App.Version},
+		API:                normalizedAPI,
+		Permissions:        permissions,
+		Presentation:       PresentationSpec{Category: document.Presentation.Category, DefaultLocale: document.Presentation.Locales.Default, Summary: document.App.DisplayName, Description: []string{document.App.DisplayName}, Highlights: []string{}, Keywords: []string{document.App.DisplayName}, Localizations: []PresentationLocalizationSpec{}, Icon: document.Presentation.Icon},
+		Surfaces:           document.Surfaces,
+		CapabilityBindings: document.CapabilityBindings,
+		Methods:            document.Methods,
+		Storage:            document.Storage,
+		NetworkAccess:      document.NetworkAccess,
+		Process:            document.Process,
+		Background:         document.Background,
+		Settings:           document.Settings,
+		Intents:            document.Intents,
+	}
+	for _, worker := range document.Workers {
+		current.Workers = append(current.Workers, WorkerSpec{WorkerID: worker.WorkerID, Artifact: worker.Artifact, Mode: worker.Mode, Scope: worker.Scope, MemoryLimitBytes: worker.MemoryLimitBytes})
+	}
+	if err := validate(current, false); err != nil {
 		return Manifest{}, err
 	}
 	return current, nil

@@ -362,8 +362,8 @@ func validatePluginDataPackageIdentity(record registry.PluginRecord) error {
 		return fmt.Errorf("%w: canonical package manifest: %v", plugindata.ErrInvalidArgument, err)
 	}
 	sum := sha256.Sum256([]byte(canonical))
-	if record.ManifestHash != "sha256:"+hex.EncodeToString(sum[:]) || record.Version != decoded.Plugin.Version ||
-		record.PluginID != decoded.PluginID() || record.PublisherID != decoded.Publisher.PublisherID {
+	if record.ManifestHash != "sha256:"+hex.EncodeToString(sum[:]) || record.Version != decoded.Version() ||
+		record.PluginID != decoded.AppID() || record.PublisherID != decoded.Publisher.PublisherID {
 		return fmt.Errorf("%w: package identity differs from its canonical manifest", plugindata.ErrInvalidArgument)
 	}
 	// Presentation hydration is derived from package-local locale assets, not a

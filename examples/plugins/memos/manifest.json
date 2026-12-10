@@ -1,11 +1,11 @@
 {
-  "schema_version": "redevplugin.manifest.v9",
+  "schema_version": "redevplugin.manifest.v10",
   "publisher": {
     "publisher_id": "dev.redevplugin.examples",
     "display_name": "ReDevPlugin Examples"
   },
-  "plugin": {
-    "plugin_id": "dev.redevplugin.examples.memos",
+  "app": {
+    "app_id": "dev.redevplugin.examples.memos",
     "display_name": "Memos",
     "version": "1.2.1"
   },

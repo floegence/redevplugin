@@ -40,7 +40,7 @@ func TestPublicationGenerationPreservesSourceAndSeparatesForks(t *testing.T) {
 			t.Fatal(err)
 		}
 		m, _, err := manifest.DecodeCanonical(bytes.NewReader(raw))
-		if err != nil || m.PluginID() != identity.PluginID || m.Publisher.PublisherID != identity.PublisherID {
+		if err != nil || m.AppID() != identity.AppID || m.Publisher.PublisherID != identity.PublisherID {
 			t.Fatal(m, err)
 		}
 		after, _ := os.ReadFile(source)
@@ -54,7 +54,7 @@ func TestPublicationGenerationPreservesSourceAndSeparatesForks(t *testing.T) {
 	}
 	raw, _ := os.ReadFile(filepath.Join(root, "generated/manifest.json"))
 	m, _, err := manifest.DecodeCanonical(bytes.NewReader(raw))
-	if err != nil || m.PluginID() != "mind-map" || m.Publisher.PublisherID != "local.generated" {
+	if err != nil || m.AppID() != "mind-map" || m.Publisher.PublisherID != "local.generated" {
 		t.Fatal(m, err)
 	}
 }

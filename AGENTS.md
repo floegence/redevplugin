@@ -388,12 +388,15 @@ layout rules, or migration state machines into host code.
 
 ### ReDevPlugin 3 Current-Only Baseline
 
-ReDevPlugin 3 has one platform SemVer, one plugin author compatibility input,
+ReDevPlugin 3 has one platform SemVer, one app author compatibility input,
 and one internal Host/runtime wire. The root `VERSION` file is the only editable
 platform-version source. The Go module major is `/v3`; npm and Cargo package
 versions, OpenAPI `info.version`, generated version constants, release tags,
-and registry readback must equal that source. Plugin packages declare only
-manifest v9 with `plugin_api=1`. Go Host and Rust runtime use
+and registry readback must equal that source. Current packages declare only
+manifest v10 with `app.app_id`, author source v2 with `app.slug`, and
+repository-index v2 with `apps[]`; current author and package contracts use
+`plugin_api=1`. The bounded v9 reader exists only for read-only inventory of
+retained historical packages. Go Host and Rust runtime use
 `internal_wire=1`, carried only by the exact Hello/HelloAck handshake; normal
 frames do not carry or negotiate a version.
 
@@ -519,9 +522,9 @@ layout is separate from control and application-authored schema versions.
 
 ## Local Author Workflow Ownership
 
-Author input declares a repository-local `plugin.slug` in `redevplugin.source.v1`;
-repository indexes declare the same slug and never numeric IDs or full package
-identities. ReDevPlugin compiles the canonical v9 package identity and bindings
+Author input declares a repository-local `app.slug` in `redevplugin.source.v2`;
+repository indexes declare the same slug in `apps[]` and never numeric IDs or
+full package identities. ReDevPlugin compiles the canonical v10 App identity and bindings
 before build, package hashing and publication without modifying source files.
 Local author operations require no GitHub lookup. GitHub release preparation,
 market discovery and Host admission independently resolve actual repository

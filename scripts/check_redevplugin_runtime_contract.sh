@@ -25,7 +25,7 @@ for required in \
   spec/openapi/plugin-platform.yaml \
   spec/platform-release-manifest.schema.json \
   spec/plugin/plugin-api.json \
-  spec/plugin/manifest-v9.schema.json \
+  spec/plugin/manifest-v10.schema.json \
   spec/plugin/error-codes.schema.json \
   spec/plugin/bridge.schema.json \
   spec/plugin/wasm-abi.json \

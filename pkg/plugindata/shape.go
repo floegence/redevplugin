@@ -14,7 +14,7 @@ func ShapeFromManifest(value manifest.Manifest) (Shape, error) {
 	}
 	shape := Shape{
 		PublisherID: value.Publisher.PublisherID,
-		PluginID:    value.PluginID(),
+		PluginID:    value.AppID(),
 		Settings:    settingsSchema,
 	}
 	if value.Storage != nil {

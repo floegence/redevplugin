@@ -12,7 +12,7 @@ import (
 func TestPublishedSemVerSchemasUseCanonicalPattern(t *testing.T) {
 	root := repoRoot(t)
 	for _, schemaName := range []string{
-		"manifest-v9.schema.json",
+		"manifest-v10.schema.json",
 	} {
 		t.Run(schemaName, func(t *testing.T) {
 			raw, err := os.ReadFile(filepath.Join(root, "spec", "plugin", schemaName))

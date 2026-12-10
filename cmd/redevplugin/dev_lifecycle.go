@@ -25,7 +25,7 @@ const (
 	devSecretsFile   = "secrets.sqlite"
 )
 
-var errDevStateNotInstalled = errors.New("dev plugin is not installed")
+var errDevStateNotInstalled = errors.New("development App is not installed")
 
 type devLifecycleSummary struct {
 	lifecycleSummary
@@ -37,8 +37,8 @@ type devOpenSurfaceSummary struct {
 	OK                bool      `json:"ok"`
 	Action            string    `json:"action"`
 	StateRoot         string    `json:"state_root"`
-	PluginInstanceID  string    `json:"plugin_instance_id"`
-	PluginID          string    `json:"plugin_id"`
+	AppInstanceID     string    `json:"app_instance_id"`
+	AppID             string    `json:"app_id"`
 	Version           string    `json:"version"`
 	SurfaceID         string    `json:"surface_id"`
 	SurfaceInstanceID string    `json:"surface_instance_id"`
@@ -50,42 +50,42 @@ type devOpenSurfaceSummary struct {
 }
 
 type devSecretSummary struct {
-	OK               bool      `json:"ok"`
-	Action           string    `json:"action"`
-	StateRoot        string    `json:"state_root"`
-	PluginInstanceID string    `json:"plugin_instance_id"`
-	PluginID         string    `json:"plugin_id"`
-	SecretRef        string    `json:"secret_ref"`
-	Scope            string    `json:"scope"`
-	Bound            bool      `json:"bound"`
-	LastTestStatus   string    `json:"last_test_status,omitempty"`
-	UpdatedAt        time.Time `json:"updated_at"`
+	OK             bool      `json:"ok"`
+	Action         string    `json:"action"`
+	StateRoot      string    `json:"state_root"`
+	AppInstanceID  string    `json:"app_instance_id"`
+	AppID          string    `json:"app_id"`
+	SecretRef      string    `json:"secret_ref"`
+	Scope          string    `json:"scope"`
+	Bound          bool      `json:"bound"`
+	LastTestStatus string    `json:"last_test_status,omitempty"`
+	UpdatedAt      time.Time `json:"updated_at"`
 }
 
 type devPermissionSummary struct {
-	OK               bool                 `json:"ok"`
-	Action           string               `json:"action"`
-	StateRoot        string               `json:"state_root"`
-	PluginInstanceID string               `json:"plugin_instance_id"`
-	PluginID         string               `json:"plugin_id"`
-	Permission       permissions.Record   `json:"permission,omitempty"`
-	Permissions      []permissions.Record `json:"permissions,omitempty"`
-	ActiveOnly       bool                 `json:"active_only,omitempty"`
-	UpdatedAt        time.Time            `json:"updated_at"`
+	OK            bool                 `json:"ok"`
+	Action        string               `json:"action"`
+	StateRoot     string               `json:"state_root"`
+	AppInstanceID string               `json:"app_instance_id"`
+	AppID         string               `json:"app_id"`
+	Permission    permissions.Record   `json:"permission,omitempty"`
+	Permissions   []permissions.Record `json:"permissions,omitempty"`
+	ActiveOnly    bool                 `json:"active_only,omitempty"`
+	UpdatedAt     time.Time            `json:"updated_at"`
 }
 
 type devDataSummary struct {
-	OK               bool      `json:"ok"`
-	Action           string    `json:"action"`
-	StateRoot        string    `json:"state_root"`
-	PluginInstanceID string    `json:"plugin_instance_id"`
-	PluginID         string    `json:"plugin_id"`
-	BundleRef        string    `json:"bundle_ref"`
-	ContentHash      string    `json:"content_hash,omitempty"`
-	SizeBytes        int64     `json:"size_bytes,omitempty"`
-	Imported         bool      `json:"imported,omitempty"`
-	Deleted          bool      `json:"deleted,omitempty"`
-	UpdatedAt        time.Time `json:"updated_at"`
+	OK            bool      `json:"ok"`
+	Action        string    `json:"action"`
+	StateRoot     string    `json:"state_root"`
+	AppInstanceID string    `json:"app_instance_id"`
+	AppID         string    `json:"app_id"`
+	BundleRef     string    `json:"bundle_ref"`
+	ContentHash   string    `json:"content_hash,omitempty"`
+	SizeBytes     int64     `json:"size_bytes,omitempty"`
+	Imported      bool      `json:"imported,omitempty"`
+	Deleted       bool      `json:"deleted,omitempty"`
+	UpdatedAt     time.Time `json:"updated_at"`
 }
 
 func devInstall(ctx context.Context, stateRoot string, packageFile string) error {
@@ -156,8 +156,8 @@ func devInstall(ctx context.Context, stateRoot string, packageFile string) error
 	if err != nil {
 		return err
 	}
-	if record.PluginID != pkg.Manifest.PluginID() {
-		return fmt.Errorf("installed plugin identity mismatch")
+	if record.PluginID != pkg.Manifest.AppID() {
+		return fmt.Errorf("installed App identity mismatch")
 	}
 	packagePath := filepath.Join(stagingRoot, devPackageFile)
 	if err := writeBytesFile(packagePath, data, 0o600); err != nil {
@@ -212,7 +212,7 @@ func devOpen(ctx context.Context, stateRoot string, surfaceID string) error {
 	}
 	defer harness.Close()
 	if record.EnableState != registry.EnableEnabled {
-		return errors.New("dev plugin must be enabled before opening a surface")
+		return errors.New("development App must be enabled before opening a surface")
 	}
 	surfaceID = strings.TrimSpace(surfaceID)
 	if surfaceID == "" {
@@ -230,8 +230,8 @@ func devOpen(ctx context.Context, stateRoot string, surfaceID string) error {
 		OK:                true,
 		Action:            "dev-open",
 		StateRoot:         harness.stateRoot,
-		PluginInstanceID:  record.PluginInstanceID,
-		PluginID:          record.PluginID,
+		AppInstanceID:     record.PluginInstanceID,
+		AppID:             record.PluginID,
 		Version:           record.Version,
 		SurfaceID:         bootstrap.SurfaceID,
 		SurfaceInstanceID: bootstrap.SurfaceInstanceID,
@@ -395,14 +395,14 @@ func devPermissionList(ctx context.Context, stateRoot string, activeOnly bool) e
 		return err
 	}
 	return writeJSON(devPermissionSummary{
-		OK:               true,
-		Action:           "dev-permission-list",
-		StateRoot:        harness.stateRoot,
-		PluginInstanceID: plugin.PluginInstanceID,
-		PluginID:         plugin.PluginID,
-		Permissions:      records,
-		ActiveOnly:       activeOnly,
-		UpdatedAt:        time.Now().UTC(),
+		OK:            true,
+		Action:        "dev-permission-list",
+		StateRoot:     harness.stateRoot,
+		AppInstanceID: plugin.PluginInstanceID,
+		AppID:         plugin.PluginID,
+		Permissions:   records,
+		ActiveOnly:    activeOnly,
+		UpdatedAt:     time.Now().UTC(),
 	})
 }
 
@@ -419,15 +419,15 @@ func devExportData(ctx context.Context, stateRoot string) error {
 		return err
 	}
 	return writeJSON(devDataSummary{
-		OK:               true,
-		Action:           "dev-export-data",
-		StateRoot:        harness.stateRoot,
-		PluginInstanceID: plugin.PluginInstanceID,
-		PluginID:         plugin.PluginID,
-		BundleRef:        result.BundleRef,
-		ContentHash:      result.ContentHash,
-		SizeBytes:        result.SizeBytes,
-		UpdatedAt:        time.Now().UTC(),
+		OK:            true,
+		Action:        "dev-export-data",
+		StateRoot:     harness.stateRoot,
+		AppInstanceID: plugin.PluginInstanceID,
+		AppID:         plugin.PluginID,
+		BundleRef:     result.BundleRef,
+		ContentHash:   result.ContentHash,
+		SizeBytes:     result.SizeBytes,
+		UpdatedAt:     time.Now().UTC(),
 	})
 }
 
@@ -449,14 +449,14 @@ func devImportData(ctx context.Context, stateRoot string, bundleRef string) erro
 		return err
 	}
 	return writeJSON(devDataSummary{
-		OK:               true,
-		Action:           "dev-import-data",
-		StateRoot:        harness.stateRoot,
-		PluginInstanceID: plugin.PluginInstanceID,
-		PluginID:         plugin.PluginID,
-		BundleRef:        bundleRef,
-		Imported:         true,
-		UpdatedAt:        time.Now().UTC(),
+		OK:            true,
+		Action:        "dev-import-data",
+		StateRoot:     harness.stateRoot,
+		AppInstanceID: plugin.PluginInstanceID,
+		AppID:         plugin.PluginID,
+		BundleRef:     bundleRef,
+		Imported:      true,
+		UpdatedAt:     time.Now().UTC(),
 	})
 }
 
@@ -473,7 +473,7 @@ func devDeleteExport(ctx context.Context, stateRoot string, bundleRef string) er
 	if err := harness.host.DeleteExportedPluginData(ctx, host.DeleteExportDataRequest{PluginInstanceID: plugin.PluginInstanceID, BundleRef: bundleRef}); err != nil {
 		return err
 	}
-	return writeJSON(devDataSummary{OK: true, Action: "dev-delete-export", StateRoot: harness.stateRoot, PluginInstanceID: plugin.PluginInstanceID, PluginID: plugin.PluginID, BundleRef: bundleRef, Deleted: true, UpdatedAt: time.Now().UTC()})
+	return writeJSON(devDataSummary{OK: true, Action: "dev-delete-export", StateRoot: harness.stateRoot, AppInstanceID: plugin.PluginInstanceID, AppID: plugin.PluginID, BundleRef: bundleRef, Deleted: true, UpdatedAt: time.Now().UTC()})
 }
 
 func devStatus(stateRoot string) error {
@@ -495,13 +495,13 @@ func writeCurrentDevSecret(ctx context.Context, harness devHarness, plugin regis
 
 func writeDevPermission(harness devHarness, plugin registry.PluginRecord, action string, record permissions.Record) error {
 	return writeJSON(devPermissionSummary{
-		OK:               true,
-		Action:           action,
-		StateRoot:        harness.stateRoot,
-		PluginInstanceID: plugin.PluginInstanceID,
-		PluginID:         plugin.PluginID,
-		Permission:       record,
-		UpdatedAt:        plugin.UpdatedAt,
+		OK:            true,
+		Action:        action,
+		StateRoot:     harness.stateRoot,
+		AppInstanceID: plugin.PluginInstanceID,
+		AppID:         plugin.PluginID,
+		Permission:    record,
+		UpdatedAt:     plugin.UpdatedAt,
 	})
 }
 
@@ -510,8 +510,8 @@ func writeDevLifecycle(action string, stateRoot string, record registry.PluginRe
 		lifecycleSummary: lifecycleSummary{
 			OK:                 true,
 			Action:             action,
-			PluginInstanceID:   record.PluginInstanceID,
-			PluginID:           record.PluginID,
+			AppInstanceID:      record.PluginInstanceID,
+			AppID:              record.PluginID,
 			Version:            record.Version,
 			EnableState:        record.EnableState,
 			PolicyRevision:     record.PolicyRevision,
@@ -525,16 +525,16 @@ func writeDevLifecycle(action string, stateRoot string, record registry.PluginRe
 
 func writeDevSecret(action string, stateRoot string, plugin registry.PluginRecord, secret secrets.Record) error {
 	return writeJSON(devSecretSummary{
-		OK:               true,
-		Action:           action,
-		StateRoot:        stateRoot,
-		PluginInstanceID: plugin.PluginInstanceID,
-		PluginID:         plugin.PluginID,
-		SecretRef:        secret.SecretRef,
-		Scope:            secret.Scope,
-		Bound:            secret.Bound,
-		LastTestStatus:   secret.LastTestStatus,
-		UpdatedAt:        secret.UpdatedAt,
+		OK:             true,
+		Action:         action,
+		StateRoot:      stateRoot,
+		AppInstanceID:  plugin.PluginInstanceID,
+		AppID:          plugin.PluginID,
+		SecretRef:      secret.SecretRef,
+		Scope:          secret.Scope,
+		Bound:          secret.Bound,
+		LastTestStatus: secret.LastTestStatus,
+		UpdatedAt:      secret.UpdatedAt,
 	})
 }
 
@@ -577,7 +577,7 @@ func loadDevHarness(ctx context.Context, stateRoot string) (devHarness, registry
 		_ = harness.Close()
 		return devHarness{}, registry.PluginRecord{}, err
 	}
-	if len(records) != 1 || records[0].PluginID != pkg.Manifest.PluginID() {
+	if len(records) != 1 || records[0].PluginID != pkg.Manifest.AppID() {
 		_ = harness.Close()
 		return devHarness{}, registry.PluginRecord{}, errDevStateNotInstalled
 	}

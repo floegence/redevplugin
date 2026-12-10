@@ -9,9 +9,9 @@ import (
 func TestPresentationCategoryContract(t *testing.T) {
 	for _, category := range []string{"development", "infrastructure", "utilities", "data", "collaboration", "productivity", "games", "lifestyle", "health", "education", "finance", "media", "other", ""} {
 		t.Run(category, func(t *testing.T) {
-			raw := v9TestManifest("")
+			raw := []byte(validManifestJSON())
 			if category != "" {
-				raw = bytes.Replace(raw, []byte(`"presentation":{`), []byte(`"presentation":{"category":"`+category+`",`), 1)
+				raw = bytes.Replace(raw, []byte(`"presentation": {`), []byte(`"presentation": {"category":"`+category+`",`), 1)
 			}
 			m, canonical, err := DecodeCanonical(bytes.NewReader(raw))
 			if err != nil {
@@ -38,7 +38,7 @@ func TestPresentationCategoryContract(t *testing.T) {
 				t.Fatal("default rewrote canonical package bytes")
 			}
 			if category != "" {
-				if m.Presentation.Category != PluginCategory(category) || m.PresentationCatalog().Category != PluginCategory(category) {
+				if m.Presentation.Category != AppCategory(category) || m.PresentationCatalog().Category != AppCategory(category) {
 					t.Fatal("category missing from projection")
 				}
 				source, err := AuthorSource(canonical, "category-test")
@@ -46,7 +46,7 @@ func TestPresentationCategoryContract(t *testing.T) {
 					t.Fatal(err)
 				}
 				compiled, _, err := DecodeAuthorCanonical(bytes.NewReader(source))
-				if err != nil || compiled.Presentation.Category != PluginCategory(category) {
+				if err != nil || compiled.Presentation.Category != AppCategory(category) {
 					t.Fatalf("author category lost: %v", err)
 				}
 				first, err := PresentationCatalogSHA256(m.PresentationCatalog())
@@ -65,7 +65,7 @@ func TestPresentationCategoryContract(t *testing.T) {
 
 func TestPresentationCategoryRejectsInvalidValues(t *testing.T) {
 	for _, value := range []string{`""`, `"weather"`, `"Data"`, `" data"`, `null`, `[]`, `7`} {
-		raw := bytes.Replace(v9TestManifest(""), []byte(`"presentation":{`), []byte(`"presentation":{"category":`+value+`,`), 1)
+		raw := bytes.Replace([]byte(validManifestJSON()), []byte(`"presentation": {`), []byte(`"presentation": {"category":`+value+`,`), 1)
 		if _, err := Decode(bytes.NewReader(raw)); err == nil {
 			t.Fatalf("accepted category %s", value)
 		}

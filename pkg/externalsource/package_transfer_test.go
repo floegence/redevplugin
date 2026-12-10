@@ -198,7 +198,7 @@ func TestPreviewGitHubPackageNeverFetchesAsset(t *testing.T) {
 		t.Fatal("preview requested an asset")
 		return nil, nil
 	}
-	client := &fakeGitHubClient{release: GitHubRelease{RepositoryID: 1, ReleaseID: 2, ResolvedCommitSHA: strings.Repeat("a", 40), Tag: "plugin-v1.0.0", Assets: []GitHubReleaseAsset{{AssetID: 3, Name: "plugin.redevplugin", DownloadURL: "https://example.com/plugin?token=secret", Size: size}}}}
+	client := &fakeGitHubClient{release: GitHubRelease{RepositoryID: 1, ReleaseID: 2, ResolvedCommitSHA: strings.Repeat("a", 40), Tag: "app-v1.0.0", Assets: []GitHubReleaseAsset{{AssetID: 3, Name: "app.redevplugin", DownloadURL: "https://example.com/app?token=secret", Size: size}}}}
 	resolver, err := NewGitHubReleaseResolver(client, fetcher)
 	if err != nil {
 		t.Fatal(err)

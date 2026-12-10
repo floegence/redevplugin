@@ -14,15 +14,15 @@ import (
 
 func currentTestManifest(pluginID, version string) manifest.Manifest {
 	return manifest.Manifest{
-		SchemaVersion: manifest.SchemaVersionV9,
+		SchemaVersion: manifest.SchemaVersionV10,
 		Publisher:     manifest.Publisher{PublisherID: "example"},
-		Plugin:        manifest.Plugin{PluginID: pluginID, DisplayName: "Test Plugin", Version: version},
+		App:           manifest.App{AppID: pluginID, DisplayName: "Test App", Version: version},
 		API:           manifest.PublicAPIRequirement{Major: manifest.PluginAPIMajor},
 		Permissions:   []manifest.PermissionID{},
 		Presentation: manifest.PresentationSpec{
 			DefaultLocale: "en-US",
-			Summary:       "Test plugin",
-			Description:   []string{"Test plugin"},
+			Summary:       "Test app",
+			Description:   []string{"Test app"},
 			Highlights:    []string{},
 			Keywords:      []string{"test"},
 			Localizations: []manifest.PresentationLocalizationSpec{},
@@ -187,9 +187,9 @@ func TestStoreDeepClonesNestedPluginRecords(t *testing.T) {
 					ArtifactSHA256:  strings.Repeat("1", 64),
 				}},
 				EnableState: EnableEnabled,
-				Manifest: manifest.Manifest{SchemaVersion: manifest.SchemaVersionV9,
+				Manifest: manifest.Manifest{SchemaVersion: manifest.SchemaVersionV10,
 					Publisher: manifest.Publisher{PublisherID: "example"},
-					Plugin:    manifest.Plugin{PluginID: "com.example.clone", DisplayName: "Clone", Version: "1.0.0"},
+					App:       manifest.App{AppID: "com.example.clone", DisplayName: "Clone", Version: "1.0.0"},
 					API:       manifest.PublicAPIRequirement{Major: manifest.PluginAPIMajor},
 					Presentation: manifest.PresentationSpec{DefaultLocale: "en-US", Summary: "Clone", Description: []string{"Clone"},
 						Keywords: []string{"clone"}},

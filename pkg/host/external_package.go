@@ -50,13 +50,13 @@ type externalPackageFetcher interface {
 }
 
 type externalPackageGitHubResolver interface {
-	ListPlugins(context.Context, string, string) ([]repositoryindex.Plugin, error)
+	ListApps(context.Context, string, string) ([]repositoryindex.App, error)
 	ResolvePackage(context.Context, externalsource.GitHubRepositorySource) (externalsource.ResolvedGitHubAsset, error)
 }
 
 type ExternalPackageSource struct {
 	Host         string `json:"host,omitempty"`
-	PluginID     string `json:"plugin_id,omitempty"`
+	AppID        string `json:"app_id,omitempty"`
 	RepositoryID string `json:"repository_id,omitempty"`
 	ReleaseID    string `json:"release_id,omitempty"`
 	AssetID      string `json:"asset_id,omitempty"`
@@ -71,7 +71,7 @@ type InspectExternalPackageRequest struct {
 	ExpectedSecuritySummarySHA256 string                `json:"expected_security_summary_sha256,omitempty"`
 	ExpectedContractSetSHA256     string                `json:"expected_contract_set_sha256,omitempty"`
 	ExpectedPublisherID           string                `json:"expected_publisher_id,omitempty"`
-	ExpectedPluginID              string                `json:"expected_plugin_id,omitempty"`
+	ExpectedAppID                 string                `json:"expected_app_id,omitempty"`
 	ExpectedVersion               string                `json:"expected_version,omitempty"`
 	ExpectedPackageSHA256         string                `json:"expected_package_sha256,omitempty"`
 	Intent                        ExternalPackageIntent `json:"intent"`
@@ -321,7 +321,7 @@ func (h *Host) InspectExternalPackage(ctx context.Context, req InspectExternalPa
 			retErr = errors.Join(retErr, h.removeExternalPackageInspectionArtifact(inspection.InspectionID, true))
 		}
 	}()
-	if (req.ExpectedPublisherID != "" && req.ExpectedPublisherID != inspection.PublisherID) || (req.ExpectedPluginID != "" && req.ExpectedPluginID != inspection.PluginID) || (req.ExpectedVersion != "" && req.ExpectedVersion != inspection.Version) || (req.ExpectedPackageSHA256 != "" && req.ExpectedPackageSHA256 != inspection.InspectedHashes.PackageSHA256) || (req.Source.PluginID != "" && req.Source.PluginID != inspection.PluginID) {
+	if (req.ExpectedPublisherID != "" && req.ExpectedPublisherID != inspection.PublisherID) || (req.ExpectedAppID != "" && req.ExpectedAppID != inspection.AppID) || (req.ExpectedVersion != "" && req.ExpectedVersion != inspection.Version) || (req.ExpectedPackageSHA256 != "" && req.ExpectedPackageSHA256 != inspection.InspectedHashes.PackageSHA256) || (req.Source.AppID != "" && req.Source.AppID != inspection.AppID) {
 		return ExternalPackageInspection{}, ErrExternalPackageConfirmation
 	}
 	contractHash, contractErr := releaseprojection.CapabilityContractSetSHA256(inspection.SecuritySummary)
@@ -424,7 +424,7 @@ func (h *Host) inspectStagedExternalPackage(
 		if parseErr != nil || strconv.FormatInt(repositoryID, 10) != provenance.GitHubRepositoryID {
 			return ExternalPackageInspection{}, fmt.Errorf("%w: invalid observed repository identity", ErrExternalPackageConfirmation)
 		}
-		if err := pluginidentity.ValidateGitHub(repositoryID, pkg.Manifest.Publisher.PublisherID, pkg.Manifest.PluginID()); err != nil {
+		if err := pluginidentity.ValidateGitHub(repositoryID, pkg.Manifest.Publisher.PublisherID, pkg.Manifest.AppID()); err != nil {
 			return ExternalPackageInspection{}, fmt.Errorf("%w: %v", ErrExternalPackageConfirmation, err)
 		}
 	}
@@ -516,7 +516,7 @@ func (h *Host) inspectStagedExternalPackage(
 	inspection := ExternalPackageInspection{
 		GrantablePermissions: grantable,
 		InspectionID:         inspectionID, ExpiresAt: issuedAt().Add(externalPackageInspectionTTL), Intent: intent,
-		PublisherID: record.PublisherID, PluginID: record.PluginID, Version: record.Version,
+		PublisherID: record.PublisherID, AppID: record.PluginID, Version: record.Version,
 		Presentation: presentation, PresentationSHA256: presentationSHA256,
 		InspectedHashes:   packageHashSetForPackage(pkg),
 		SourceProvenance:  publicExternalSourceProvenance(provenance),
@@ -831,7 +831,7 @@ func (h *Host) removeExpiredExternalPackageInspectionArtifacts(now time.Time) er
 func (h *Host) fetchExternalPackage(ctx context.Context, source ExternalPackageSource, quotaKey string, now time.Time, progress, reconnecting func(int64, int64)) (externalsource.FetchResult, registry.PackageSourceProvenance, string, string, error) {
 	switch strings.TrimSpace(source.Kind) {
 	case string(registry.PackageSourcePackageURL):
-		if strings.TrimSpace(source.Tag) != "" || source.RepositoryID != "" || source.ReleaseID != "" || source.AssetID != "" || source.Host != "" || source.PluginID != "" {
+		if strings.TrimSpace(source.Tag) != "" || source.RepositoryID != "" || source.ReleaseID != "" || source.AssetID != "" || source.Host != "" || source.AppID != "" {
 			return externalsource.FetchResult{}, registry.PackageSourceProvenance{}, "", "", fmt.Errorf("%w: tag is valid only for GitHub repository sources", ErrExternalPackageRequestInvalid)
 		}
 		fetched, err := h.adapters.ExternalPackageFetcher.FetchPackage(ctx, externalsource.FetchRequest{URL: source.URL, QuotaKey: quotaKey, Progress: progress, Reconnecting: reconnecting})
@@ -841,7 +841,7 @@ func (h *Host) fetchExternalPackage(ctx context.Context, source ExternalPackageS
 		provenance, err := directExternalPackageProvenance(fetched, now)
 		return fetched, provenance, "", "", err
 	case string(registry.PackageSourceGitHubRepository):
-		resolved, err := h.adapters.ExternalPackageGitHubResolver.ResolvePackage(ctx, externalsource.GitHubRepositorySource{RepositoryURL: source.URL, Tag: source.Tag, QuotaKey: quotaKey, Host: source.Host, PluginID: source.PluginID, Progress: progress, Reconnecting: reconnecting})
+		resolved, err := h.adapters.ExternalPackageGitHubResolver.ResolvePackage(ctx, externalsource.GitHubRepositorySource{RepositoryURL: source.URL, Tag: source.Tag, QuotaKey: quotaKey, Host: source.Host, AppID: source.AppID, Progress: progress, Reconnecting: reconnecting})
 		if err != nil {
 			return externalsource.FetchResult{}, registry.PackageSourceProvenance{}, "", "", err
 		}
@@ -854,7 +854,7 @@ func (h *Host) fetchExternalPackage(ctx context.Context, source ExternalPackageS
 			GitHubRepositoryID: strconv.FormatInt(resolved.RepositoryID, 10), GitHubReleaseID: strconv.FormatInt(resolved.ReleaseID, 10),
 			GitHubAssetID: strconv.FormatInt(resolved.AssetID, 10), GitHubOwner: owner, GitHubRepository: repository,
 			ReleaseTag: resolved.Tag, AssetName: resolved.AssetName, ResolvedRevision: resolved.ResolvedCommitSHA, RetrievedAt: now,
-		}, resolved.PluginID, resolved.Version, nil
+		}, resolved.AppID, resolved.Version, nil
 	default:
 		return externalsource.FetchResult{}, registry.PackageSourceProvenance{}, "", "", fmt.Errorf("%w: external package source kind is invalid", ErrExternalPackageRequestInvalid)
 	}
@@ -872,7 +872,7 @@ func (h *Host) resolveExternalPackageIntent(ctx context.Context, intent External
 	if err := requireManagementRevision(current, intent.ExpectedManagementRevision); err != nil {
 		return nil, "", err
 	}
-	if current.PublisherID != pkg.Manifest.Publisher.PublisherID || current.PluginID != pkg.Manifest.PluginID() {
+	if current.PublisherID != pkg.Manifest.Publisher.PublisherID || current.PluginID != pkg.Manifest.AppID() {
 		return nil, "", fmt.Errorf("%w: external package update identity does not match installed plugin", ErrExternalPackageRequestInvalid)
 	}
 	return &current, current.PluginInstanceID, nil

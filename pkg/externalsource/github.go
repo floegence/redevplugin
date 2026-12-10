@@ -27,7 +27,7 @@ type GitHubRepositorySource struct {
 	Tag           string
 	QuotaKey      string
 	Host          string
-	PluginID      string
+	AppID         string
 	Progress      func(completed, total int64)
 	Reconnecting  func(completed, total int64)
 }
@@ -59,7 +59,7 @@ type GitHubReleaseAsset struct {
 }
 
 type GitHubPackagePreview struct {
-	PluginID          string
+	AppID             string
 	Version           string
 	RepositoryURL     string
 	RepositoryID      int64
@@ -80,7 +80,7 @@ type githubPackageSelection struct {
 // ResolvedGitHubAsset binds downloaded bytes to immutable GitHub release and
 // asset identities. URLs in this result are safe for logs and persistence.
 type ResolvedGitHubAsset struct {
-	PluginID          string
+	AppID             string
 	Version           string
 	RepositoryURL     string
 	RepositoryID      int64
@@ -145,7 +145,7 @@ func (resolver *GitHubReleaseResolver) ResolvePackage(ctx context.Context, sourc
 	if err != nil {
 		return ResolvedGitHubAsset{}, externalError(ErrorGitHubRelease, "resolve_github", selected.RepositoryURL, errors.Join(err, resolver.fetcher.stage.Remove(fetched.Artifact)))
 	}
-	return ResolvedGitHubAsset{PluginID: selected.PluginID, Version: selected.Version, RepositoryURL: selected.RepositoryURL, RepositoryID: selected.RepositoryID, ReleaseID: selected.ReleaseID, Tag: selected.Tag, ResolvedCommitSHA: selected.ResolvedCommitSHA, AssetID: selected.AssetID, AssetName: selected.AssetName, DeclaredSize: selected.DeclaredSize, Fetch: fetched}, nil
+	return ResolvedGitHubAsset{AppID: selected.AppID, Version: selected.Version, RepositoryURL: selected.RepositoryURL, RepositoryID: selected.RepositoryID, ReleaseID: selected.ReleaseID, Tag: selected.Tag, ResolvedCommitSHA: selected.ResolvedCommitSHA, AssetID: selected.AssetID, AssetName: selected.AssetName, DeclaredSize: selected.DeclaredSize, Fetch: fetched}, nil
 }
 
 func (resolver *GitHubReleaseResolver) PreviewPackage(ctx context.Context, source GitHubRepositorySource) (GitHubPackagePreview, error) {
@@ -172,7 +172,7 @@ func (resolver *GitHubReleaseResolver) selectPackage(ctx context.Context, source
 	if err != nil {
 		return githubPackageSelection{}, err
 	}
-	plugin, err := selectRepositoryPlugin(index, source.Host, source.PluginID)
+	app, err := selectRepositoryApp(index, source.Host, source.AppID)
 	if err != nil {
 		return githubPackageSelection{}, err
 	}
@@ -181,14 +181,14 @@ func (resolver *GitHubReleaseResolver) selectPackage(ctx context.Context, source
 		if e != nil {
 			return githubPackageSelection{}, e
 		}
-		tag, err = selectPluginTag(plugin, tags)
+		tag, err = selectAppTag(app, tags)
 		if err != nil {
 			return githubPackageSelection{}, err
 		}
 	}
-	selectedVersion, err := repositoryindex.VersionFromTag(plugin.Release.TagTemplate, tag)
+	selectedVersion, err := repositoryindex.VersionFromTag(app.Release.TagTemplate, tag)
 	if err != nil {
-		return githubPackageSelection{}, invalidSource("resolve_github", "release tag does not match selected plugin")
+		return githubPackageSelection{}, invalidSource("resolve_github", "release tag does not match selected app")
 	}
 	release, err := resolver.client.ReleaseByTag(ctx, owner, repository, tag)
 	if err != nil {
@@ -201,15 +201,15 @@ func (resolver *GitHubReleaseResolver) selectPackage(ctx context.Context, source
 	if index.RepositoryID != release.RepositoryID {
 		return githubPackageSelection{}, invalidSource("resolve_github", "repository identity changed since index resolution")
 	}
-	identity, err := pluginidentity.GitHub(release.RepositoryID, plugin.Slug)
+	identity, err := pluginidentity.GitHub(release.RepositoryID, app.Slug)
 	if err != nil {
 		return githubPackageSelection{}, invalidSource("resolve_github", "%v", err)
 	}
-	if err := pluginidentity.ValidateGitHub(release.RepositoryID, identity.PublisherID, plugin.PluginID); err != nil {
+	if err := pluginidentity.ValidateGitHub(release.RepositoryID, identity.PublisherID, identity.AppID); err != nil {
 		return githubPackageSelection{}, invalidSource("resolve_github", "%v", err)
 	}
 
-	assetName, err := repositoryindex.Render(plugin.Release.PackageAssetTemplate, selectedVersion)
+	assetName, err := repositoryindex.Render(app.Release.PackageAssetTemplate, selectedVersion)
 	if err != nil {
 		return githubPackageSelection{}, err
 	}
@@ -218,7 +218,7 @@ func (resolver *GitHubReleaseResolver) selectPackage(ctx context.Context, source
 		return githubPackageSelection{}, err
 	}
 	return githubPackageSelection{owner: owner, repository: repository, asset: asset, GitHubPackagePreview: GitHubPackagePreview{
-		PluginID: plugin.PluginID, Version: selectedVersion,
+		AppID: identity.AppID, Version: selectedVersion,
 		RepositoryURL:     repositoryURL,
 		RepositoryID:      release.RepositoryID,
 		ReleaseID:         release.ReleaseID,

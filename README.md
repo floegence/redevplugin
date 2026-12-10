@@ -19,8 +19,10 @@ capabilities.
   `@floegence/redevplugin-ui`
 - Rust workspace and publication set: exactly `redevplugin-runtime` and
   `redevplugin-worker-sdk`
-- Plugin author compatibility: manifest v9 with `plugin_api=1`. Older manifests
-  and parallel UI/WASM compatibility axes are rejected rather than normalized.
+- App author compatibility: manifest v10 with `app.app_id`, source v2 with
+  `app.slug`, repository-index v2 with `apps[]`, and `plugin_api=1`. Older
+  admission formats are rejected. The bounded v9 reader supports only
+  read-only inventory of retained historical packages.
 - Host/runtime compatibility: `internal_wire=1`, checked once by the exact
   Hello/HelloAck handshake. Ordinary frames carry no version field.
 - Canonical contracts use fixed paths, including
@@ -58,10 +60,10 @@ See the [complete author workflow](docs/authoring/local-workflow.md),
 [resource semantics](docs/authoring/resources.md), and
 [data upgrades](docs/authoring/data-upgrades.md).
 
-## Localized Plugin Presentation
+## Localized App Presentation
 
-Manifest v9 requires an author-owned presentation catalog. The default locale
-uses the manifest's plugin, publisher, surface, setting, and option labels;
+Manifest v10 requires an author-owned presentation catalog. The default locale
+uses the manifest's app, publisher, surface, setting, and option labels;
 authors may add up to 15 complete localized records. Localizations are keyed by
 canonical BCP 47 tags and must cover every translatable field without missing,
 extra, or duplicate surface, setting, or option references.
@@ -76,7 +78,7 @@ an English fallback or mix locales within one resolved presentation.
   package identity, content hashes, presentation, and capability summaries.
   `release extract-presentation-icon` writes only the validated package icon.
   Authors publish a package and `.redevplugin/index.json`, with independent
-  stable tag namespaces for each plugin. No signing or registration is required.
+  stable tag namespaces for each App. No signing or registration is required.
 - All sources share the same inspection and durable installation Execution.
   Installed-source updates preserve user preferences, permissions and data.
 - Host-neutral Go package boundaries for manifest validation, package IO,
@@ -414,7 +416,7 @@ an English fallback or mix locales within one resolved presentation.
   closed with `RUNTIME_CONTROL_CHANNEL_STALE` when the Host heartbeat or
   revocation window is stale. Revoke ACKs report resources actually closed by
   the runtime; purely Host-owned resources are revoked by the Host broker.
-- `redevplugin inspect-data <state-root> [plugin-instance-id]` reports catalog
+- `redevplugin inspect-data <state-root> [app-instance-id]` reports catalog
   bindings, export objects, namespaces, and byte/file quota usage without
   dumping plugin file contents or scanning an unowned filesystem root.
 - Host data export/import uses one opaque `bundle_ref` for the complete declared

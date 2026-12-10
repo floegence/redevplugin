@@ -7,30 +7,30 @@ release-reference attachment, publisher verification, or numeric repository ID.
 
 ```json
 {
-  "schema_version": "redevplugin.repository-index.v1",
+  "schema_version": "redevplugin.repository-index.v2",
   "targets": [{
     "ecosystem": "redevplugin",
     "host": "redeven",
-    "plugins": [{
+    "apps": [{
       "slug": "weather",
-      "path": "plugins/weather",
+      "path": "apps/weather",
       "manifest": "manifest.json",
       "release": {
         "tag_template": "weather-v{version}",
-        "package_asset_template": "plugin.redevplugin"
+        "package_asset_template": "app.redevplugin"
       }
     }]
   }]
 }
 ```
 
-The editable `manifest.json` uses `redevplugin.source.v1` and `plugin.slug`.
-It has no `plugin_id`, `publisher_id`, or repository ID. An optional publisher
+The editable `manifest.json` uses `redevplugin.source.v2` and `app.slug`.
+It has no `app_id`, `publisher_id`, or repository ID. An optional publisher
 object contains only an author-owned display name. The remaining declarations
 use the package manifest contract; the platform validates them with the same
 parser when compiling the source. Source documents are never installable.
 
-Each plugin owns a distinct `<release-key>-v{version}` namespace. Versions are
+Each app owns a distinct `<release-key>-v{version}` namespace. Versions are
 strict stable SemVer. Drafts and prereleases are excluded. Version comparison
 uses SemVer, never publication time or the repository-wide latest Release.
 Every Release contains one matching ordinary `.redevplugin` package. Asset names
@@ -43,13 +43,13 @@ and share the same installation and update contracts.
 
 ```sh
 redevplugin scaffold repository-index . redeven \
-  --project plugins/weather --manifest manifest.json \
+  --project apps/weather --manifest manifest.json \
   --tag-template 'weather-v{version}' \
-  --package-asset-template plugin.redevplugin
+  --package-asset-template app.redevplugin
 redevplugin repository validate .
-redevplugin build plugins/weather --release
-redevplugin package plugins/weather/dist plugin.redevplugin
-redevplugin release inspect plugin.redevplugin
+redevplugin build apps/weather --release
+redevplugin package apps/weather/dist app.redevplugin
+redevplugin release inspect app.redevplugin
 ```
 
 Scaffolding appends to the existing index under an operating-system file lock.
@@ -68,9 +68,9 @@ GitHub repository through the enclosing Git origin. An explicit
 `GITHUB_TOKEN` is optional for public repositories. A supplied numeric ID or an
 identity in source is never accepted as provenance.
 
-Before bindings and build commands run, the platform compiles a canonical v9
+Before bindings and build commands run, the platform compiles a canonical v10
 package manifest with `publisher_id = github.repo.<repository-id>` and
-`plugin_id = github.repo.<repository-id>.<slug>`. Generated bindings and the
+`app_id = github.repo.<repository-id>.<slug>`. Generated bindings and the
 compiled manifest share one identity. Build scripts copy `generated/manifest.json`
 to their output; the pipeline checks exact canonical equality before packaging.
 Hashing and package construction happen only after that check. The editable
@@ -91,7 +91,7 @@ their own namespace; a rename or transfer of the same repository retains its
 numeric identity. This identifies a repository, not a person or trustworthy code.
 
 A repository may contain multiple projects and ecosystems. Hosts must select one
-plugin when multiple entries match. Downloads bind the selected plugin, release,
+app when multiple entries match. Downloads bind the selected app, release,
 asset, content digest, and owner. The downloader rechecks repository, commit,
 release and asset after downloading. Immutable GitHub Releases are not required.
 Local, uploaded, and direct HTTPS packages retain their actual source category,

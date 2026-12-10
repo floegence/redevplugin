@@ -32,7 +32,7 @@ type validateSummary struct {
 	DataShapeSHA256 string `json:"data_shape_sha256,omitempty"`
 	OK              bool   `json:"ok"`
 	Kind            string `json:"kind"`
-	PluginID        string `json:"plugin_id"`
+	AppID           string `json:"app_id"`
 	Version         string `json:"version"`
 	PackageHash     string `json:"package_hash,omitempty"`
 	ManifestHash    string `json:"manifest_hash,omitempty"`
@@ -42,8 +42,8 @@ type validateSummary struct {
 type lifecycleSummary struct {
 	OK                 bool                 `json:"ok"`
 	Action             string               `json:"action"`
-	PluginInstanceID   string               `json:"plugin_instance_id"`
-	PluginID           string               `json:"plugin_id"`
+	AppInstanceID      string               `json:"app_instance_id"`
+	AppID              string               `json:"app_id"`
 	Version            string               `json:"version"`
 	EnableState        registry.EnableState `json:"enable_state"`
 	PolicyRevision     uint64               `json:"policy_revision"`
@@ -67,18 +67,18 @@ type presentationIconExtractionSummary struct {
 }
 
 type dataInspectSummary struct {
-	OK               bool                      `json:"ok"`
-	StateRoot        string                    `json:"state_root"`
-	PluginDataRoot   string                    `json:"plugin_data_root"`
-	PluginInstanceID string                    `json:"plugin_instance_id,omitempty"`
-	BindingCount     int                       `json:"binding_count"`
-	ObjectCount      int                       `json:"object_count"`
-	NamespaceCount   int                       `json:"namespace_count"`
-	TotalUsageBytes  int64                     `json:"total_usage_bytes"`
-	TotalUsageFiles  int64                     `json:"total_usage_files"`
-	Bindings         []plugindata.Binding      `json:"bindings"`
-	Objects          []plugindata.Object       `json:"objects"`
-	Namespaces       []storage.NamespaceRecord `json:"namespaces"`
+	OK              bool                      `json:"ok"`
+	StateRoot       string                    `json:"state_root"`
+	PluginDataRoot  string                    `json:"plugin_data_root"`
+	AppInstanceID   string                    `json:"app_instance_id,omitempty"`
+	BindingCount    int                       `json:"binding_count"`
+	ObjectCount     int                       `json:"object_count"`
+	NamespaceCount  int                       `json:"namespace_count"`
+	TotalUsageBytes int64                     `json:"total_usage_bytes"`
+	TotalUsageFiles int64                     `json:"total_usage_files"`
+	Bindings        []plugindata.Binding      `json:"bindings"`
+	Objects         []plugindata.Object       `json:"objects"`
+	Namespaces      []storage.NamespaceRecord `json:"namespaces"`
 }
 
 func main() {
@@ -291,18 +291,18 @@ func inspectData(ctx context.Context, root string, pluginInstanceID string) erro
 		objects[index] = inspection.Objects[index].Object
 	}
 	return writeJSON(dataInspectSummary{
-		OK:               true,
-		StateRoot:        root,
-		PluginDataRoot:   filepath.Join(root, devPluginDataDir),
-		PluginInstanceID: pluginInstanceID,
-		BindingCount:     len(inspection.Bindings),
-		ObjectCount:      len(objects),
-		NamespaceCount:   len(inspection.Namespaces),
-		TotalUsageBytes:  inspection.TotalUsageBytes,
-		TotalUsageFiles:  inspection.TotalUsageFiles,
-		Bindings:         inspection.Bindings,
-		Objects:          objects,
-		Namespaces:       inspection.Namespaces,
+		OK:              true,
+		StateRoot:       root,
+		PluginDataRoot:  filepath.Join(root, devPluginDataDir),
+		AppInstanceID:   pluginInstanceID,
+		BindingCount:    len(inspection.Bindings),
+		ObjectCount:     len(objects),
+		NamespaceCount:  len(inspection.Namespaces),
+		TotalUsageBytes: inspection.TotalUsageBytes,
+		TotalUsageFiles: inspection.TotalUsageFiles,
+		Bindings:        inspection.Bindings,
+		Objects:         objects,
+		Namespaces:      inspection.Namespaces,
 	})
 }
 
@@ -324,7 +324,7 @@ func validate(ctx context.Context, filename string) error {
 			DataShapeSHA256: shapeHash,
 			OK:              true,
 			Kind:            "package",
-			PluginID:        pkg.Manifest.PluginID(),
+			AppID:           pkg.Manifest.AppID(),
 			Version:         pkg.Manifest.Version(),
 			PackageHash:     pkg.PackageHash,
 			ManifestHash:    pkg.ManifestHash,
@@ -351,7 +351,7 @@ func validate(ctx context.Context, filename string) error {
 		DataShapeSHA256: shapeHash,
 		OK:              true,
 		Kind:            "manifest",
-		PluginID:        decoded.PluginID(),
+		AppID:           decoded.AppID(),
 		Version:         decoded.Version(),
 	})
 }
@@ -373,7 +373,7 @@ func buildPackage(ctx context.Context, srcDir string, outFile string) error {
 	return writeJSON(validateSummary{
 		OK:           true,
 		Kind:         "package",
-		PluginID:     pkg.Manifest.PluginID(),
+		AppID:        pkg.Manifest.AppID(),
 		Version:      pkg.Manifest.Version(),
 		PackageHash:  pkg.PackageHash,
 		ManifestHash: pkg.ManifestHash,
@@ -407,7 +407,7 @@ func writeBytesFile(filename string, data []byte, perm os.FileMode) error {
 }
 
 func usage() error {
-	return fmt.Errorf("usage: redevplugin build <project-root> [--release] [--repository <url>] | redevplugin repository inspect|validate <repository-root> | redevplugin scaffold repository-index <repository-root> <host> | redevplugin check <source-dir> | redevplugin doctor <source-dir> | redevplugin init <slug> <display-name> <out-dir> [--template web|data|worker|monitor|files] | redevplugin generate <manifest.json> <output-dir> [--check] [--release] [--repository <url>] | redevplugin runtime prepare <new-directory> | redevplugin dev <source-dir> [--state <directory>] [--manual] [--runtime <path> --runtime-sha256 <digest>] | redevplugin test <source-dir> [--runtime <path> --runtime-sha256 <digest> --surface <id> --method <name> --params <json>] | redevplugin validate <manifest.json|package.redevplugin> | redevplugin scaffold <slug> <display-name> <out-dir> | redevplugin package <dir> <out.redevplugin>| redevplugin release inspect <package.redevplugin> [capability-contract.json ...] | redevplugin release extract-presentation-icon <package.redevplugin> <out-file> [capability-contract.json ...] | redevplugin inspect-data <state-root> [plugin-instance-id] | redevplugin install-local <package>| redevplugin dev-install <state-root> <package> | redevplugin dev-enable <state-root> | redevplugin dev-open <state-root> <surface-id> | redevplugin dev-secret-bind <state-root> <secret-ref> [user|environment] | redevplugin dev-secret-test <state-root> <secret-ref> [user|environment] | redevplugin dev-secret-delete <state-root> <secret-ref> | redevplugin dev-permission-grant <state-root> <permission-id> | redevplugin dev-permission-revoke <state-root> <permission-id> [reason] | redevplugin dev-permission-list <state-root> [--active-only] | redevplugin dev-export-data <state-root> | redevplugin dev-import-data <state-root> <bundle-ref> | redevplugin dev-delete-export <state-root> | redevplugin dev-disable <state-root> | redevplugin dev-uninstall <state-root> | redevplugin dev-status <state-root> | redevplugin examples-server <state-root> <runtime-path> | redevplugin enable <package> | redevplugin disable <package> | redevplugin uninstall <package> | redevplugin version")
+	return fmt.Errorf("usage: redevplugin build <project-root> [--release] [--repository <url>] | redevplugin repository inspect|validate <repository-root> | redevplugin scaffold repository-index <repository-root> <host> | redevplugin check <source-dir> | redevplugin doctor <source-dir> | redevplugin init <slug> <display-name> <out-dir> [--template web|data|worker|monitor|files] | redevplugin generate <manifest.json> <output-dir> [--check] [--release] [--repository <url>] | redevplugin runtime prepare <new-directory> | redevplugin dev <source-dir> [--state <directory>] [--manual] [--runtime <path> --runtime-sha256 <digest>] | redevplugin test <source-dir> [--runtime <path> --runtime-sha256 <digest> --surface <id> --method <name> --params <json>] | redevplugin validate <manifest.json|package.redevplugin> | redevplugin scaffold <slug> <display-name> <out-dir> | redevplugin package <dir> <out.redevplugin>| redevplugin release inspect <package.redevplugin> [capability-contract.json ...] | redevplugin release extract-presentation-icon <package.redevplugin> <out-file> [capability-contract.json ...] | redevplugin inspect-data <state-root> [app-instance-id] | redevplugin install-local <package>| redevplugin dev-install <state-root> <package> | redevplugin dev-enable <state-root> | redevplugin dev-open <state-root> <surface-id> | redevplugin dev-secret-bind <state-root> <secret-ref> [user|environment] | redevplugin dev-secret-test <state-root> <secret-ref> [user|environment] | redevplugin dev-secret-delete <state-root> <secret-ref> | redevplugin dev-permission-grant <state-root> <permission-id> | redevplugin dev-permission-revoke <state-root> <permission-id> [reason] | redevplugin dev-permission-list <state-root> [--active-only] | redevplugin dev-export-data <state-root> | redevplugin dev-import-data <state-root> <bundle-ref> | redevplugin dev-delete-export <state-root> | redevplugin dev-disable <state-root> | redevplugin dev-uninstall <state-root> | redevplugin dev-status <state-root> | redevplugin examples-server <state-root> <runtime-path> | redevplugin enable <package> | redevplugin disable <package> | redevplugin uninstall <package> | redevplugin version")
 }
 
 func lifecycleHarness(ctx context.Context, action string, packageFile string) error {
@@ -468,8 +468,8 @@ func writeLifecycle(action string, record registry.PluginRecord) error {
 	return writeJSON(lifecycleSummary{
 		OK:                 true,
 		Action:             action,
-		PluginInstanceID:   record.PluginInstanceID,
-		PluginID:           record.PluginID,
+		AppInstanceID:      record.PluginInstanceID,
+		AppID:              record.PluginID,
 		Version:            record.Version,
 		EnableState:        record.EnableState,
 		PolicyRevision:     record.PolicyRevision,

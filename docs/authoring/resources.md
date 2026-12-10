@@ -23,8 +23,8 @@ per Surface and 256 per Host, WebSocket messages 1 MiB. Expiry may shorten them.
 
 ## Private data without a forwarding Worker
 
-Import pluginKV, pluginDatabase, pluginFiles and pluginSettings from the plugin
-entrypoint. They use the production same-origin handler and existing Host brokers.
+Import pluginKV, pluginDatabase, pluginFiles and pluginSettings from the
+ReDevPlugin SDK entrypoint. They use the production same-origin handler and existing Host brokers.
 
 - KV supports read/put/delete/list, atomic batches of 64 changes and snapshot
   watches. Empty expected ETag means create only. ETags identify bytes, not

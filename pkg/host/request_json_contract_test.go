@@ -17,7 +17,7 @@ func TestPublicRequestDTOsDeclareClosedJSONFieldNames(t *testing.T) {
 		DeleteRetainedDataRequest{}, CleanupExpiredRetainedDataRequest{}, ExportDataRequest{},
 		ImportDataRequest{}, DeleteExportDataRequest{}, GrantPermissionRequest{}, RevokePermissionRequest{},
 		InspectExternalPackageRequest{}, InspectUploadedExternalPackageRequest{}, StartInspectedInstallRequest{},
-		ListRepositoryPluginsRequest{}, PreviewPackageRequest{}, PackageTransferRequest{}, SetAutomaticUpdatesRequest{}, InspectPluginUpdateRequest{}, ListInspectedInstallsRequest{},
+		ListRepositoryAppsRequest{}, PreviewPackageRequest{}, PackageTransferRequest{}, SetAutomaticUpdatesRequest{}, InspectPluginUpdateRequest{}, ListInspectedInstallsRequest{},
 		ListPermissionGrantsRequest{}, PutSecurityPolicyRequest{}, GetSecurityPolicyRequest{}, DeleteSecurityPolicyRequest{},
 		GetSettingsRequest{}, PatchSettingsRequest{}, OpenSurfaceRequest{}, PrepareSurfaceRequest{},
 		ReadPluginIconRequest{}, DisposeSurfaceRequest{}, RevokeSessionScopeRequest{}, FinalizeSessionScopeRequest{},

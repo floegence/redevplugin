@@ -59,7 +59,7 @@ func TestManagementActionAndResourceContractsAreClosed(t *testing.T) {
 		ManagementActionInvokeIntent,
 		ManagementActionImportLocalPackage,
 		ManagementActionInspectExternalPackage,
-		ManagementActionListRepositoryPlugins,
+		ManagementActionListRepositoryApps,
 		ManagementActionSetAutomaticUpdates,
 		ManagementActionInstallInspectedPackage,
 		ManagementActionUpdateLocalPackage,

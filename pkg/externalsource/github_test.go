@@ -15,7 +15,7 @@ import (
 )
 
 type fakeGitHubClient struct {
-	indexPluginID string
+	indexAppID    string
 	release       GitHubRelease
 	afterRelease  *GitHubRelease
 	afterError    error
@@ -56,22 +56,22 @@ func TestGitHubReleaseResolverFetchesUniquePackageAsset(t *testing.T) {
 		ResolvedCommitSHA: "0123456789abcdef0123456789abcdef01234567",
 		RepositoryID:      101,
 		ReleaseID:         202,
-		Tag:               "plugin-v1.2.3",
+		Tag:               "app-v1.2.3",
 		Assets: []GitHubReleaseAsset{
 			{AssetID: 1, Name: "checksums.txt", DownloadURL: "https://objects.githubusercontent.com/checksums", Size: 10},
-			{AssetID: 303, Name: "plugin.redevplugin", DownloadURL: "https://objects.githubusercontent.com/plugin?token=secret", Size: int64(len(content))},
+			{AssetID: 303, Name: "app.redevplugin", DownloadURL: "https://objects.githubusercontent.com/app?token=secret", Size: int64(len(content))},
 		},
 	}}
 	resolver, err := NewGitHubReleaseResolver(client, fetcher)
 	if err != nil {
 		t.Fatal(err)
 	}
-	result, err := resolver.ResolvePackage(context.Background(), GitHubRepositorySource{RepositoryURL: "https://GitHub.com/Example/Plugin", Tag: "plugin-v1.2.3"})
+	result, err := resolver.ResolvePackage(context.Background(), GitHubRepositorySource{RepositoryURL: "https://GitHub.com/Example/Plugin", Tag: "app-v1.2.3"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = fetcher.stage.Remove(result.Fetch.Artifact) })
-	if client.byTagCalls != 2 || client.latestCalls != 0 || client.requestedTag != "plugin-v1.2.3" {
+	if client.byTagCalls != 2 || client.latestCalls != 0 || client.requestedTag != "app-v1.2.3" {
 		t.Fatalf("client calls: latest=%d byTag=%d tag=%q", client.latestCalls, client.byTagCalls, client.requestedTag)
 	}
 	if result.RepositoryURL != "https://github.com/example/plugin" || result.RepositoryID != 101 || result.ReleaseID != 202 || result.AssetID != 303 {
@@ -86,7 +86,7 @@ func TestGitHubReleaseResolverRejectsIdentityChangesDuringDownload(t *testing.T)
 	for _, field := range []string{"repository", "release", "commit", "tag", "asset", "name", "url", "size", "missing", "duplicate", "unavailable"} {
 		t.Run(field, func(t *testing.T) {
 			fetcher, directory := newTestFetcher(t, staticResolver{"objects.githubusercontent.com": {netip.MustParseAddr("1.1.1.1")}})
-			client := &fakeGitHubClient{release: GitHubRelease{RepositoryID: 1, ReleaseID: 2, Tag: "plugin-v1.0.0", ResolvedCommitSHA: strings.Repeat("a", 40), Assets: []GitHubReleaseAsset{{AssetID: 3, Name: "plugin.redevplugin", DownloadURL: "https://objects.githubusercontent.com/plugin", Size: 7}}}}
+			client := &fakeGitHubClient{release: GitHubRelease{RepositoryID: 1, ReleaseID: 2, Tag: "app-v1.0.0", ResolvedCommitSHA: strings.Repeat("a", 40), Assets: []GitHubReleaseAsset{{AssetID: 3, Name: "app.redevplugin", DownloadURL: "https://objects.githubusercontent.com/app", Size: 7}}}}
 			fetcher.roundTrip = func(_ context.Context, _ PackageURL, _ []netip.Addr, _ http.Header) (*http.Response, error) {
 				next := client.release
 				next.Assets = append([]GitHubReleaseAsset(nil), next.Assets...)
@@ -98,7 +98,7 @@ func TestGitHubReleaseResolverRejectsIdentityChangesDuringDownload(t *testing.T)
 				case "commit":
 					next.ResolvedCommitSHA = strings.Repeat("b", 40)
 				case "tag":
-					next.Tag = "plugin-v1.1.0"
+					next.Tag = "app-v1.1.0"
 				case "asset":
 					next.Assets[0].AssetID++
 				case "name":
@@ -170,9 +170,9 @@ func TestGitHubReleaseResolverRemovesSizeMismatch(t *testing.T) {
 		ResolvedCommitSHA: "0123456789abcdef0123456789abcdef01234567",
 		RepositoryID:      1,
 		ReleaseID:         2,
-		Tag:               "plugin-v1.0.0",
+		Tag:               "app-v1.0.0",
 		Assets: []GitHubReleaseAsset{{
-			AssetID: 3, Name: "plugin.redevplugin", DownloadURL: "https://objects.githubusercontent.com/plugin", Size: 100,
+			AssetID: 3, Name: "app.redevplugin", DownloadURL: "https://objects.githubusercontent.com/app", Size: 100,
 		}},
 	}}
 	resolver, err := NewGitHubReleaseResolver(client, fetcher)
@@ -190,35 +190,35 @@ func TestGitHubReleaseResolverRemovesSizeMismatch(t *testing.T) {
 }
 
 func (client *fakeGitHubClient) RepositoryIndex(context.Context, string, string) (repositoryindex.Index, error) {
-	id := client.indexPluginID
+	id := client.indexAppID
 	if id == "" {
-		id = fmt.Sprintf("github.repo.%d.plugin", max(client.release.RepositoryID, 1))
+		id = fmt.Sprintf("github.repo.%d.app", max(client.release.RepositoryID, 1))
 	}
-	return repositoryindex.Index{RepositoryID: max(client.release.RepositoryID, 1), SchemaVersion: repositoryindex.SchemaVersion, Targets: []repositoryindex.Target{{Ecosystem: "redevplugin", Host: "example", Plugins: []repositoryindex.Plugin{{Slug: "plugin", PluginID: id, Path: ".", Manifest: "manifest.json", Release: &repositoryindex.Release{TagTemplate: "plugin-v{version}", PackageAssetTemplate: "plugin.redevplugin"}}}}}}, nil
+	return repositoryindex.Index{RepositoryID: max(client.release.RepositoryID, 1), SchemaVersion: repositoryindex.SchemaVersion, Targets: []repositoryindex.Target{{Ecosystem: "redevplugin", Host: "example", Apps: []repositoryindex.App{{Slug: "app", AppID: id, Path: "apps/app", Manifest: "manifest.json", Release: &repositoryindex.Release{TagTemplate: "app-v{version}", PackageAssetTemplate: "app.redevplugin"}}}}}}, nil
 }
 func (client *fakeGitHubClient) ReleaseTags(context.Context, string, string) ([]GitHubReleaseTag, error) {
 	return []GitHubReleaseTag{{Tag: client.release.Tag}}, nil
 }
 
-func TestRepositoryPluginSelectionIsUnambiguousAndVersionOrdered(t *testing.T) {
+func TestRepositoryAppSelectionIsUnambiguousAndVersionOrdered(t *testing.T) {
 	index, _ := (&fakeGitHubClient{}).RepositoryIndex(context.Background(), "", "")
-	plugin := index.Targets[0].Plugins[0]
-	tags := []GitHubReleaseTag{{Tag: "other-v90.0.0"}, {Tag: "plugin-v1.9.0"}, {Tag: "plugin-v1.10.0"}, {Tag: "plugin-v2.0.0-rc.1"}, {Tag: "plugin-v3.0.0", Draft: true}, {Tag: "plugin-v4.0.0", Prerelease: true}}
-	tag, err := selectPluginTag(plugin, tags)
-	if err != nil || tag != "plugin-v1.10.0" {
+	app := index.Targets[0].Apps[0]
+	tags := []GitHubReleaseTag{{Tag: "other-v90.0.0"}, {Tag: "app-v1.9.0"}, {Tag: "app-v1.10.0"}, {Tag: "app-v2.0.0-rc.1"}, {Tag: "app-v3.0.0", Draft: true}, {Tag: "app-v4.0.0", Prerelease: true}}
+	tag, err := selectAppTag(app, tags)
+	if err != nil || tag != "app-v1.10.0" {
 		t.Fatalf("selection: %s %v", tag, err)
 	}
-	other := plugin
+	other := app
 	other.Slug = "second"
-	other.PluginID = "github.repo.1.second"
-	other.Path = "second"
-	other.Release = &repositoryindex.Release{TagTemplate: "second-v{version}", PackageAssetTemplate: "plugin.redevplugin"}
-	index.Targets[0].Plugins = append(index.Targets[0].Plugins, other)
-	if _, err := selectRepositoryPlugin(index, "example", ""); err == nil {
+	other.AppID = "github.repo.1.second"
+	other.Path = "apps/second"
+	other.Release = &repositoryindex.Release{TagTemplate: "second-v{version}", PackageAssetTemplate: "second.redevplugin"}
+	index.Targets[0].Apps = append(index.Targets[0].Apps, other)
+	if _, err := selectRepositoryApp(index, "example", ""); err == nil {
 		t.Fatal("ambiguous repository selected arbitrary plugin")
 	}
-	selected, err := selectRepositoryPlugin(index, "example", "github.repo.1.second")
-	if err != nil || selected.PluginID != other.PluginID {
+	selected, err := selectRepositoryApp(index, "example", "github.repo.1.second")
+	if err != nil || selected.AppID != other.AppID {
 		t.Fatalf("explicit selection: %+v %v", selected, err)
 	}
 }
@@ -229,7 +229,7 @@ func TestGitHubReleaseResolverRejectsForeignNamespaceBeforeDownload(t *testing.T
 		t.Error("foreign namespace reached the artifact downloader")
 		return &http.Response{StatusCode: http.StatusOK, Header: make(http.Header), Body: io.NopCloser(strings.NewReader("package")), ContentLength: 7}, nil
 	}
-	client := &fakeGitHubClient{indexPluginID: "github.repo.2.plugin", release: GitHubRelease{RepositoryID: 1, ReleaseID: 2, Tag: "plugin-v1.0.0", ResolvedCommitSHA: strings.Repeat("a", 40), Assets: []GitHubReleaseAsset{{AssetID: 3, Name: "plugin.redevplugin", DownloadURL: "https://objects.githubusercontent.com/plugin", Size: 7}}}}
+	client := &fakeGitHubClient{indexAppID: "github.repo.2.app", release: GitHubRelease{RepositoryID: 1, ReleaseID: 2, Tag: "app-v1.0.0", ResolvedCommitSHA: strings.Repeat("a", 40), Assets: []GitHubReleaseAsset{{AssetID: 3, Name: "app.redevplugin", DownloadURL: "https://objects.githubusercontent.com/app", Size: 7}}}}
 	resolver, err := NewGitHubReleaseResolver(client, fetcher)
 	if err != nil {
 		t.Fatal(err)

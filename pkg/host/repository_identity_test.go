@@ -31,7 +31,7 @@ func TestRepositoryIdentityAdmissionAndLocalProvenance(t *testing.T) {
 					t.Fatal(err)
 				}
 				document["publisher"].(map[string]any)["publisher_id"] = "github.repo.42"
-				document["plugin"].(map[string]any)["plugin_id"] = "github.repo.42.example"
+				document["app"].(map[string]any)["app_id"] = "github.repo.42.example"
 				raw, err := json.Marshal(document)
 				if err != nil {
 					t.Fatal(err)
@@ -39,7 +39,7 @@ func TestRepositoryIdentityAdmissionAndLocalProvenance(t *testing.T) {
 				stage := &externalPackageTestStage{pkg: readTestPackage(t, buildHostReleasePackageFromManifest(t, string(raw)))}
 				configureExternalPackageTestModule(h, stage)
 				h.adapters.ExternalPackageGitHubResolver = identityGitHubResolver{resolved: externalsource.ResolvedGitHubAsset{
-					PluginID: stage.pkg.Manifest.PluginID(), Version: stage.pkg.Manifest.Plugin.Version, RepositoryID: repositoryID,
+					AppID: stage.pkg.Manifest.AppID(), Version: stage.pkg.Manifest.App.Version, RepositoryID: repositoryID,
 					RepositoryURL: "https://github.com/example/plugins", ReleaseID: 7, AssetID: 8, AssetName: "plugin.redevplugin",
 					Tag: "example-v1.0.0", ResolvedCommitSHA: strings.Repeat("a", 40), Fetch: externalsource.FetchResult{Artifact: stage.uploaded},
 				}}

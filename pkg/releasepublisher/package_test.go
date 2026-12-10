@@ -35,7 +35,7 @@ func publisherPackage(t *testing.T, withIcon bool) (string, pluginpkg.Package, [
 			t.Fatal(err)
 		}
 	}
-	manifest := `{"schema_version":"redevplugin.manifest.v9","publisher":{"publisher_id":"example"},"plugin":{"plugin_id":"example.open","display_name":"Open","version":"1.0.0"},"api":{"major":1,"optional_features":[]},"permissions":[],"presentation":{"locales":{"default":"en-US"}` + icon + `},"surfaces":[],"workers":[],"methods":[]}`
+	manifest := `{"schema_version":"redevplugin.manifest.v10","publisher":{"publisher_id":"example"},"app":{"app_id":"example.open","display_name":"Open","version":"1.0.0"},"api":{"major":1,"optional_features":[]},"permissions":[],"presentation":{"locales":{"default":"en-US"}` + icon + `},"surfaces":[],"workers":[],"methods":[]}`
 	if err := os.WriteFile(filepath.Join(root, "manifest.json"), []byte(manifest), 0644); err != nil {
 		t.Fatal(err)
 	}
@@ -56,7 +56,7 @@ func TestInspectOrdinaryPackageBindsIdentityAndContent(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.PluginID != "example.open" || got.Version != "1.0.0" || got.PackageSHA256 != pkg.PackageHash || got.ManifestSHA256 != pkg.ManifestHash || got.EntriesSHA256 != pkg.EntriesHash || got.SecuritySummary.SummarySHA256 == "" || got.ContractSetSHA256 == "" {
+	if got.AppID != "example.open" || got.Version != "1.0.0" || got.PackageSHA256 != pkg.PackageHash || got.ManifestSHA256 != pkg.ManifestHash || got.EntriesSHA256 != pkg.EntriesHash || got.SecuritySummary.SummarySHA256 == "" || got.ContractSetSHA256 == "" {
 		t.Fatalf("inspection: %+v", got)
 	}
 	if got.PresentationIcon != nil {

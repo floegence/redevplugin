@@ -30,10 +30,10 @@ import (
 	"github.com/floegence/redevplugin/v3/pkg/version"
 )
 
-func TestCLIScaffoldProducesPackageablePlugin(t *testing.T) {
+func TestCLIScaffoldProducesPackageableApp(t *testing.T) {
 	dir := t.TempDir()
 	scaffoldDir := filepath.Join(dir, "generated")
-	output, err := captureCLIOutput(t, "scaffold", "com-example-generated", "Generated Plugin", scaffoldDir)
+	output, err := captureCLIOutput(t, "scaffold", "com-example-generated", "Generated App", scaffoldDir)
 	if err != nil {
 		t.Fatalf("scaffold command error = %v", err)
 	}
@@ -41,7 +41,7 @@ func TestCLIScaffoldProducesPackageablePlugin(t *testing.T) {
 	if err := json.Unmarshal(output, &summary); err != nil {
 		t.Fatalf("scaffold output decode error = %v: %s", err, output)
 	}
-	if summary.PluginID != "com-example-generated" || len(summary.Files) != 23 {
+	if summary.AppID != "com-example-generated" || len(summary.Files) != 23 {
 		t.Fatalf("scaffold summary mismatch: %#v", summary)
 	}
 
@@ -52,7 +52,7 @@ func TestCLIScaffoldProducesPackageablePlugin(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{`"schema_version": "redevplugin.source.v1"`, `"api": {`, `"presentation": {`} {
+	for _, want := range []string{`"schema_version": "redevplugin.source.v2"`, `"api": {`, `"presentation": {`} {
 		if !bytes.Contains(manifestRaw, []byte(want)) {
 			t.Fatalf("scaffold manifest missing current protocol %q: %s", want, manifestRaw)
 		}
@@ -79,14 +79,14 @@ func TestCLIScaffoldProducesPackageablePlugin(t *testing.T) {
 	if err != nil || !bytes.Equal(compiledSource, compiledOutput) {
 		t.Fatal("distributable manifest differs from compiled author source", err)
 	}
-	if bytes.Contains(manifestRaw, []byte(`"plugin_id"`)) || bytes.Contains(manifestRaw, []byte(`"publisher_id"`)) {
+	if bytes.Contains(manifestRaw, []byte(`"app_id"`)) || bytes.Contains(manifestRaw, []byte(`"publisher_id"`)) {
 		t.Fatal("source contains generated identity")
 	}
 	indexRaw, err := os.ReadFile(filepath.Join(scaffoldDir, "dist", "ui", "index.html"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !bytes.Contains(indexRaw, []byte(`<title>Generated Plugin</title>`)) || !bytes.Contains(indexRaw, []byte(`type="module"`)) {
+	if !bytes.Contains(indexRaw, []byte(`<title>Generated App</title>`)) || !bytes.Contains(indexRaw, []byte(`type="module"`)) {
 		t.Fatalf("scaffold index missing Web module entry: %s", indexRaw)
 	}
 	for _, forbidden := range []string{`data-plugin-id`, `data-surface-id`, `parent_origin`, `surface_instance_id`, `active_fingerprint`, `bridge_nonce`, `allow-same-origin`} {
@@ -98,7 +98,7 @@ func TestCLIScaffoldProducesPackageablePlugin(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"PluginBridgeClient", "redevplugin.bridge.call", "worker.echo", "echo-form", "Generated Plugin", "application.read", "registerMethod"} {
+	for _, want := range []string{"PluginBridgeClient", "redevplugin.bridge.call", "worker.echo", "echo-form", "Generated App", "application.read", "registerMethod"} {
 		if !bytes.Contains(appRaw, []byte(want)) {
 			t.Fatalf("scaffold app.js missing %q: %s", want, appRaw)
 		}
@@ -117,7 +117,7 @@ func TestCLIScaffoldProducesPackageablePlugin(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{`"check"`, `ui/src/app.ts`, `--format=esm`, `@floegence/redevplugin-ui`} {
+	for _, want := range []string{`"name": "redevplugin-generated-app"`, `"check"`, `ui/src/app.ts`, `--format=esm`, `@floegence/redevplugin-ui`} {
 		if !bytes.Contains(packageJSONRaw, []byte(want)) {
 			t.Fatalf("scaffold package.json missing %q: %s", want, packageJSONRaw)
 		}
@@ -159,7 +159,7 @@ func TestCLIScaffoldProducesPackageablePlugin(t *testing.T) {
 		}
 	}
 
-	if _, err := captureCLIOutput(t, "scaffold", "com-example-generated", "Generated Plugin", scaffoldDir); err == nil || !strings.Contains(err.Error(), "not empty") {
+	if _, err := captureCLIOutput(t, "scaffold", "com-example-generated", "Generated App", scaffoldDir); err == nil || !strings.Contains(err.Error(), "not empty") {
 		t.Fatalf("scaffold non-empty dir error = %v, want not empty", err)
 	}
 }
@@ -413,6 +413,20 @@ func TestCLIDevLifecyclePersistsGeneratedPluginState(t *testing.T) {
 	if err != nil {
 		t.Fatalf("dev-install error = %v", err)
 	}
+	assertAppInstanceIdentity := func(command string, output []byte) {
+		t.Helper()
+		var fields map[string]json.RawMessage
+		if err := json.Unmarshal(output, &fields); err != nil {
+			t.Fatalf("%s output decode error = %v: %s", command, err, output)
+		}
+		if _, ok := fields["app_instance_id"]; !ok {
+			t.Fatalf("%s output is missing app_instance_id: %s", command, output)
+		}
+		if _, ok := fields["plugin_instance_id"]; ok {
+			t.Fatalf("%s output exposes plugin_instance_id: %s", command, output)
+		}
+	}
+	assertAppInstanceIdentity("dev-install", installOutput)
 	var installSummary devLifecycleSummary
 	if err := json.Unmarshal(installOutput, &installSummary); err != nil {
 		t.Fatalf("dev-install output decode error = %v: %s", err, installOutput)
@@ -449,17 +463,19 @@ func TestCLIDevLifecyclePersistsGeneratedPluginState(t *testing.T) {
 	if err != nil {
 		t.Fatalf("dev-open error = %v", err)
 	}
+	assertAppInstanceIdentity("dev-open", openOutput)
 	var openSummary devOpenSurfaceSummary
 	if err := json.Unmarshal(openOutput, &openSummary); err != nil {
 		t.Fatalf("dev-open output decode error = %v: %s", err, openOutput)
 	}
-	if !openSummary.OK || openSummary.PluginInstanceID != installSummary.PluginInstanceID || openSummary.BridgeNonce == "" || openSummary.AssetTicketID == "" {
+	if !openSummary.OK || openSummary.AppInstanceID != installSummary.AppInstanceID || openSummary.BridgeNonce == "" || openSummary.AssetTicketID == "" {
 		t.Fatalf("dev-open summary mismatch: %#v", openSummary)
 	}
-	inspectOutput, err := captureCLIOutput(t, "inspect-data", stateRoot, installSummary.PluginInstanceID)
+	inspectOutput, err := captureCLIOutput(t, "inspect-data", stateRoot, installSummary.AppInstanceID)
 	if err != nil {
 		t.Fatalf("inspect-data error = %v", err)
 	}
+	assertAppInstanceIdentity("inspect-data", inspectOutput)
 	var inspectSummary dataInspectSummary
 	if err := json.Unmarshal(inspectOutput, &inspectSummary); err != nil {
 		t.Fatal(err)
@@ -583,7 +599,7 @@ func TestCLIDevLifecyclePersistsPluginSettingsState(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	secretRecords, err := secretStore.List(ctx, secrets.ListRequest{PluginInstanceID: installSummary.PluginInstanceID})
+	secretRecords, err := secretStore.List(ctx, secrets.ListRequest{PluginInstanceID: installSummary.AppInstanceID})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -629,7 +645,7 @@ func TestCLIDevLifecycleExportsAndImportsPluginData(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err := harness.host.WritePluginDataFile(ctx, host.WritePluginDataFileRequest{
-		PluginInstanceID: installSummary.PluginInstanceID,
+		PluginInstanceID: installSummary.AppInstanceID,
 		Scope:            sessionctx.ScopeUser,
 		StoreID:          "workspace",
 		Path:             "notes/exported.txt",
@@ -662,7 +678,7 @@ func TestCLIDevLifecycleExportsAndImportsPluginData(t *testing.T) {
 	if err := json.Unmarshal(exportOutput, &exportSummary); err != nil {
 		t.Fatalf("dev-export-data output decode error = %v: %s", err, exportOutput)
 	}
-	if !exportSummary.OK || exportSummary.PluginInstanceID != installSummary.PluginInstanceID || exportSummary.BundleRef == "" || exportSummary.ContentHash == "" || exportSummary.SizeBytes <= 0 {
+	if !exportSummary.OK || exportSummary.AppInstanceID != installSummary.AppInstanceID || exportSummary.BundleRef == "" || exportSummary.ContentHash == "" || exportSummary.SizeBytes <= 0 {
 		t.Fatalf("dev-export-data summary mismatch: %#v", exportSummary)
 	}
 	session, err := sessionctx.Require(ctx)
@@ -676,7 +692,7 @@ func TestCLIDevLifecycleExportsAndImportsPluginData(t *testing.T) {
 		"user",
 		session.OwnerEnvHash,
 		session.OwnerUserHash,
-		exportSummary.PluginInstanceID,
+		exportSummary.AppInstanceID,
 		exportSummary.BundleRef,
 	), []byte("api_token"))
 
@@ -685,7 +701,7 @@ func TestCLIDevLifecycleExportsAndImportsPluginData(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err := harness.host.WritePluginDataFile(ctx, host.WritePluginDataFileRequest{
-		PluginInstanceID: installSummary.PluginInstanceID,
+		PluginInstanceID: installSummary.AppInstanceID,
 		Scope:            sessionctx.ScopeUser,
 		StoreID:          "workspace",
 		Path:             "notes/exported.txt",
@@ -727,7 +743,7 @@ func TestCLIDevLifecycleExportsAndImportsPluginData(t *testing.T) {
 		t.Fatal(err)
 	}
 	read, err := harness.host.ReadPluginDataFile(ctx, host.ReadPluginDataFileRequest{
-		PluginInstanceID: installSummary.PluginInstanceID,
+		PluginInstanceID: installSummary.AppInstanceID,
 		Scope:            sessionctx.ScopeUser,
 		StoreID:          "workspace",
 		Path:             "notes/exported.txt",
@@ -820,7 +836,7 @@ func TestCLIDevLifecyclePersistsPermissionGrants(t *testing.T) {
 		t.Fatalf("dev-permission-grant output decode error = %v: %s", err, grantOutput)
 	}
 	if !grantSummary.OK ||
-		grantSummary.PluginInstanceID != installSummary.PluginInstanceID ||
+		grantSummary.AppInstanceID != installSummary.AppInstanceID ||
 		grantSummary.Permission.PermissionID != "demo.execute" ||
 		grantSummary.Permission.GrantedBy != "cli_owner_user" ||
 		grantSummary.Permission.Effect != permissions.EffectGrant {
@@ -830,7 +846,7 @@ func TestCLIDevLifecyclePersistsPermissionGrants(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	grantedRecords, err := harness.host.ListPermissionGrants(ctx, host.ListPermissionGrantsRequest{PluginInstanceID: installSummary.PluginInstanceID})
+	grantedRecords, err := harness.host.ListPermissionGrants(ctx, host.ListPermissionGrantsRequest{PluginInstanceID: installSummary.AppInstanceID})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -876,7 +892,7 @@ func TestCLIDevLifecyclePersistsPermissionGrants(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	revokedRecords, err := harness.host.ListPermissionGrants(ctx, host.ListPermissionGrantsRequest{PluginInstanceID: installSummary.PluginInstanceID})
+	revokedRecords, err := harness.host.ListPermissionGrants(ctx, host.ListPermissionGrantsRequest{PluginInstanceID: installSummary.AppInstanceID})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -990,7 +1006,7 @@ func TestCLIInspectDataReportsCatalogWithoutFileContents(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err := harness.host.WritePluginDataFile(ctx, host.WritePluginDataFileRequest{
-		PluginInstanceID: installed.PluginInstanceID,
+		PluginInstanceID: installed.AppInstanceID,
 		Scope:            sessionctx.ScopeUser,
 		StoreID:          "workspace",
 		Path:             "notes/private.txt",
@@ -1002,7 +1018,7 @@ func TestCLIInspectDataReportsCatalogWithoutFileContents(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	output, err := captureCLIOutput(t, "inspect-data", stateRoot, installed.PluginInstanceID)
+	output, err := captureCLIOutput(t, "inspect-data", stateRoot, installed.AppInstanceID)
 	if err != nil {
 		t.Fatalf("inspect-data command error = %v", err)
 	}
@@ -1013,7 +1029,7 @@ func TestCLIInspectDataReportsCatalogWithoutFileContents(t *testing.T) {
 	if !summary.OK || summary.BindingCount != 1 || summary.NamespaceCount != 1 || summary.TotalUsageBytes != int64(len("secret contents")) {
 		t.Fatalf("inspect-data summary mismatch: %#v", summary)
 	}
-	if summary.Namespaces[0].PluginInstanceID != installed.PluginInstanceID ||
+	if summary.Namespaces[0].PluginInstanceID != installed.AppInstanceID ||
 		summary.Namespaces[0].StoreID != "workspace" ||
 		summary.Namespaces[0].Kind != storage.StoreFiles ||
 		summary.Namespaces[0].UsageBytes != int64(len("secret contents")) {
@@ -1030,7 +1046,7 @@ func TestCLIInspectDataReportsCatalogWithoutFileContents(t *testing.T) {
 	if err := json.Unmarshal(allOutput, &allSummary); err != nil {
 		t.Fatalf("inspect-data all output decode error = %v: %s", err, allOutput)
 	}
-	if allSummary.NamespaceCount != 1 || allSummary.PluginInstanceID != "" {
+	if allSummary.NamespaceCount != 1 || allSummary.AppInstanceID != "" {
 		t.Fatalf("inspect-data all summary mismatch: %#v", allSummary)
 	}
 }
@@ -1257,7 +1273,7 @@ func TestCLIOrdinaryPackageInspectionNeedsNoSigningInputs(t *testing.T) {
 	if err = json.Unmarshal(raw, &inspected); err != nil {
 		t.Fatal(err)
 	}
-	if inspected.PluginID != "example-open" || inspected.PackageSHA256 == "" || inspected.SecuritySummary.SummarySHA256 == "" {
+	if inspected.AppID != "example-open" || inspected.PackageSHA256 == "" || inspected.SecuritySummary.SummarySHA256 == "" {
 		t.Fatalf("inspection: %s", raw)
 	}
 	for _, retired := range []string{"keygen", "sign", "install-verified"} {

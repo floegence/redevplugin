@@ -42,7 +42,7 @@ ReDevPlugin rejects:
   configuration, and Cargo dependency sections;
 - package sizes and paths that exceed configured limits.
 
-Every manifest v9 method must provide request and response JSON Schemas whose
+Every manifest v10 method must provide request and response JSON Schemas whose
 root is a closed object. A resolved capability response may also use a root
 `oneOf` of explicit closed objects; the selected variant still rejects unknown
 fields. This does not extend plugin-authored schemas or request schemas.

@@ -192,7 +192,7 @@ export type ExternalPackageSurfaceStorageSummary = {
 
 export type PackageInspection = {
   publisher_id: string;
-  plugin_id: string;
+  app_id: string;
   version: string;
   package_sha256: string;
   entries_sha256: string;
@@ -205,13 +205,13 @@ export type PackageInspection = {
 };
 
 export type PresentationCatalog = {
-  category?: PluginCategory;
+  category?: AppCategory;
   default_locale: string;
   icon?: PresentationIcon;
   locales: Array<PresentationLocale>;
 };
 
-export type PluginCategory = "development" | "infrastructure" | "utilities" | "data" | "collaboration" | "productivity" | "games" | "lifestyle" | "health" | "education" | "finance" | "media" | "other";
+export type AppCategory = "development" | "infrastructure" | "utilities" | "data" | "collaboration" | "productivity" | "games" | "lifestyle" | "health" | "education" | "finance" | "media" | "other";
 
 export type PresentationIcon = {
   path: string;
@@ -219,7 +219,7 @@ export type PresentationIcon = {
 
 export type PresentationLocale = {
   locale: string;
-  plugin_name: string;
+  app_name: string;
   publisher_name?: string;
   summary: string;
   description: Array<string>;
@@ -1213,7 +1213,7 @@ export const securitySummarySchemas = {
     "additionalProperties": false,
     "required": [
       "publisher_id",
-      "plugin_id",
+      "app_id",
       "version",
       "package_sha256",
       "entries_sha256",
@@ -1228,7 +1228,7 @@ export const securitySummarySchemas = {
         "type": "string",
         "minLength": 1
       },
-      "plugin_id": {
+      "app_id": {
         "type": "string",
         "minLength": 1
       },
@@ -1276,7 +1276,7 @@ export const securitySummarySchemas = {
     "additionalProperties": false,
     "properties": {
       "category": {
-        "ref": "PluginCategory"
+        "ref": "AppCategory"
       },
       "default_locale": {
         "type": "string",
@@ -1296,7 +1296,7 @@ export const securitySummarySchemas = {
       }
     }
   },
-  "PluginCategory": {
+  "AppCategory": {
     "type": "string",
     "enum": [
       "development",
@@ -1332,7 +1332,7 @@ export const securitySummarySchemas = {
     "type": "object",
     "required": [
       "locale",
-      "plugin_name",
+      "app_name",
       "summary",
       "description",
       "highlights",
@@ -1347,7 +1347,7 @@ export const securitySummarySchemas = {
         "minLength": 2,
         "maxLength": 255
       },
-      "plugin_name": {
+      "app_name": {
         "type": "string",
         "minLength": 1,
         "maxLength": 128
@@ -2481,7 +2481,7 @@ export const securitySummaryJSONSchema = {
       "additionalProperties": false,
       "required": [
         "publisher_id",
-        "plugin_id",
+        "app_id",
         "version",
         "package_sha256",
         "entries_sha256",
@@ -2496,7 +2496,7 @@ export const securitySummaryJSONSchema = {
           "type": "string",
           "minLength": 1
         },
-        "plugin_id": {
+        "app_id": {
           "type": "string",
           "minLength": 1
         },
@@ -2544,7 +2544,7 @@ export const securitySummaryJSONSchema = {
       "additionalProperties": false,
       "properties": {
         "category": {
-          "$ref": "#/$defs/PluginCategory"
+          "$ref": "#/$defs/AppCategory"
         },
         "default_locale": {
           "type": "string",
@@ -2564,7 +2564,7 @@ export const securitySummaryJSONSchema = {
         }
       }
     },
-    "PluginCategory": {
+    "AppCategory": {
       "type": "string",
       "enum": [
         "development",
@@ -2600,7 +2600,7 @@ export const securitySummaryJSONSchema = {
       "type": "object",
       "required": [
         "locale",
-        "plugin_name",
+        "app_name",
         "summary",
         "description",
         "highlights",
@@ -2615,7 +2615,7 @@ export const securitySummaryJSONSchema = {
           "minLength": 2,
           "maxLength": 255
         },
-        "plugin_name": {
+        "app_name": {
           "type": "string",
           "minLength": 1,
           "maxLength": 128

@@ -17,7 +17,7 @@ type PreviewPackageRequest struct {
 
 type PackagePreview struct {
 	Kind         string `json:"kind"`
-	PluginID     string `json:"plugin_id,omitempty"`
+	AppID        string `json:"app_id,omitempty"`
 	Version      string `json:"version,omitempty"`
 	Tag          string `json:"tag,omitempty"`
 	RepositoryID string `json:"repository_id,omitempty"`
@@ -63,7 +63,7 @@ func (h *Host) PreviewExternalPackage(ctx context.Context, req PreviewPackageReq
 	}
 	switch source.Kind {
 	case string(registry.PackageSourcePackageURL):
-		if source.Tag != "" || source.Host != "" || source.PluginID != "" || source.RepositoryID != "" || source.ReleaseID != "" || source.AssetID != "" {
+		if source.Tag != "" || source.Host != "" || source.AppID != "" || source.RepositoryID != "" || source.ReleaseID != "" || source.AssetID != "" {
 			return PackagePreview{}, ErrExternalPackageRequestInvalid
 		}
 		if _, err := externalsource.ParseDirectPackageURL(source.URL); err != nil {
@@ -77,11 +77,11 @@ func (h *Host) PreviewExternalPackage(ctx context.Context, req PreviewPackageReq
 		if !ok {
 			return PackagePreview{}, ErrExternalPackageRequestInvalid
 		}
-		metadata, err := resolver.PreviewPackage(ctx, externalsource.GitHubRepositorySource{RepositoryURL: source.URL, Tag: source.Tag, Host: source.Host, PluginID: source.PluginID})
+		metadata, err := resolver.PreviewPackage(ctx, externalsource.GitHubRepositorySource{RepositoryURL: source.URL, Tag: source.Tag, Host: source.Host, AppID: source.AppID})
 		if err != nil {
 			return PackagePreview{}, err
 		}
-		result := PackagePreview{Kind: source.Kind, PluginID: metadata.PluginID, Version: metadata.Version, Tag: metadata.Tag, Size: metadata.DeclaredSize, RepositoryID: strconv.FormatInt(metadata.RepositoryID, 10), ReleaseID: strconv.FormatInt(metadata.ReleaseID, 10), AssetID: strconv.FormatInt(metadata.AssetID, 10)}
+		result := PackagePreview{Kind: source.Kind, AppID: metadata.AppID, Version: metadata.Version, Tag: metadata.Tag, Size: metadata.DeclaredSize, RepositoryID: strconv.FormatInt(metadata.RepositoryID, 10), ReleaseID: strconv.FormatInt(metadata.ReleaseID, 10), AssetID: strconv.FormatInt(metadata.AssetID, 10)}
 		if source.RepositoryID != "" && result.RepositoryID != source.RepositoryID || source.ReleaseID != "" && result.ReleaseID != source.ReleaseID || source.AssetID != "" && result.AssetID != source.AssetID {
 			return PackagePreview{}, ErrExternalPackageConfirmation
 		}

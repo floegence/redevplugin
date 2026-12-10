@@ -10,7 +10,7 @@
     "workspace_id": "author_AAAAAAAAAAAAAAAAAAAAAAAAAA",
     "source_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "package_sha256": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-    "plugin_id": "dev.example.author",
+    "app_id": "dev.example.author",
     "version": "1.0.0",
     "created_at": "2026-11-05T00:00:00Z",
     "stages": [

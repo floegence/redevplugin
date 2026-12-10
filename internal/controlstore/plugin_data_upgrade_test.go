@@ -50,8 +50,8 @@ func TestPluginDataUpgradeCommitsPackageAndBothGenerations(t *testing.T) {
 		t.Fatal(err)
 	}
 	persisted, err := store.Registry().GetPlugin(ctx, current.OwnerEnvHash, current.PluginInstanceID)
-	if err != nil || persisted.Manifest.Plugin.Version != next.Version || persisted.CanonicalManifest != next.CanonicalManifest || persisted.ManifestHash != next.ManifestHash {
-		t.Fatalf("persisted manifest version = %q, want %q: %v", persisted.Manifest.Plugin.Version, next.Version, err)
+	if err != nil || persisted.Manifest.App.Version != next.Version || persisted.CanonicalManifest != next.CanonicalManifest || persisted.ManifestHash != next.ManifestHash {
+		t.Fatalf("persisted manifest version = %q, want %q: %v", persisted.Manifest.App.Version, next.Version, err)
 	}
 	active, found, err := store.GetBinding(ctx, current.PluginInstanceID)
 	if err != nil || !found || !plugindata.SameBinding(active, binding) {
@@ -121,7 +121,7 @@ func pluginDataUpgradeRecord(t *testing.T, current registry.PluginRecord, versio
 	snapshot.ActivatedAt = time.Now().UTC()
 	next.VersionHistory = append(append([]registry.PluginVersion(nil), current.VersionHistory...), snapshot)
 	next.Version = version
-	next.Manifest.Plugin.Version = version
+	next.Manifest.App.Version = version
 	canonical, err := manifest.MarshalCanonical(next.Manifest)
 	if err != nil {
 		t.Fatal(err)

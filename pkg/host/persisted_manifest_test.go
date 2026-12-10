@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/floegence/redevplugin/v3/internal/canonicaljson"
 	"github.com/floegence/redevplugin/v3/pkg/manifest"
 	"github.com/floegence/redevplugin/v3/pkg/pluginpkg"
 	"github.com/floegence/redevplugin/v3/pkg/registry"
@@ -74,6 +75,14 @@ func TestPersistedPreWebHostRestartUpdateAndSiblingIsolation(t *testing.T) {
 	if err := json.Unmarshal(stored["manifest"], &document); err != nil {
 		t.Fatal(err)
 	}
+	app := document["app"].(map[string]any)
+	delete(document, "app")
+	document["schema_version"] = manifest.SchemaVersionV9
+	document["plugin"] = map[string]any{
+		"plugin_id":    app["app_id"],
+		"display_name": app["display_name"],
+		"version":      app["version"],
+	}
 	for _, surface := range document["surfaces"].([]any) {
 		delete(surface.(map[string]any), "web")
 	}
@@ -81,7 +90,7 @@ func TestPersistedPreWebHostRestartUpdateAndSiblingIsolation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	canonical, err := manifest.CanonicalJSON(encoded)
+	canonical, err := canonicaljson.CanonicalJSON(encoded)
 	if err != nil {
 		t.Fatal(err)
 	}

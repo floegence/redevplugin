@@ -131,7 +131,7 @@ func TestPublicationBuildUsesCompiledIdentityBeforeCommands(t *testing.T) {
 		t.Fatal(err)
 	}
 	encoded, _ := json.Marshal(fixture)
-	script := `const fs=require('node:fs');const assert=require('node:assert/strict');const manifest=JSON.parse(fs.readFileSync('generated/manifest.json'));assert.equal(manifest.plugin.plugin_id,process.env.TEST_EXPECTED_PLUGIN);fs.cpSync(` + string(encoded) + `, 'dist',{recursive:true});fs.copyFileSync('generated/manifest.json','dist/manifest.json');`
+	script := `const fs=require('node:fs');const assert=require('node:assert/strict');const manifest=JSON.parse(fs.readFileSync('generated/manifest.json'));assert.equal(manifest.app.app_id,process.env.TEST_EXPECTED_APP);fs.cpSync(` + string(encoded) + `, 'dist',{recursive:true});fs.copyFileSync('generated/manifest.json','dist/manifest.json');`
 	script = "import {createRequire} from 'node:module';\n" + strings.ReplaceAll(script, "require(", "createRequire(import.meta.url)(")
 	if err = os.WriteFile(filepath.Join(root, "build.mjs"), []byte(script), 0600); err != nil {
 		t.Fatal(err)
@@ -144,24 +144,24 @@ func TestPublicationBuildUsesCompiledIdentityBeforeCommands(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("TEST_EXPECTED_PLUGIN", identity.PluginID)
+	t.Setenv("TEST_EXPECTED_APP", identity.AppID)
 	result, err := project.Build(context.Background(), PipelineOptions{Generate: true, Identity: identity})
 	if err != nil {
 		t.Fatal(err, result.Commands)
 	}
-	if result.Package.Manifest.PluginID() != identity.PluginID {
+	if result.Package.Manifest.AppID() != identity.AppID {
 		t.Fatal("wrong package identity")
 	}
 	after, err := os.ReadFile(filepath.Join(root, "manifest.json"))
 	if err != nil || !bytes.Equal(source, after) {
 		t.Fatal("source changed", err)
 	}
-	t.Setenv("TEST_EXPECTED_PLUGIN", "weather")
+	t.Setenv("TEST_EXPECTED_APP", "weather")
 	local, err := project.Build(context.Background(), PipelineOptions{Generate: true})
 	if err != nil {
 		t.Fatal(err, local.Commands)
 	}
-	if local.Package.Manifest.PluginID() != "weather" {
+	if local.Package.Manifest.AppID() != "weather" {
 		t.Fatal("release identity leaked to local build")
 	}
 }

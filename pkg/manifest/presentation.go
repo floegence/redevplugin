@@ -22,7 +22,7 @@ const (
 )
 
 type PresentationSpec struct {
-	Category      PluginCategory                 `json:"category,omitempty"`
+	Category      AppCategory                    `json:"category,omitempty"`
 	DefaultLocale string                         `json:"default_locale"`
 	Summary       string                         `json:"summary"`
 	Description   []string                       `json:"description"`
@@ -38,7 +38,7 @@ type PresentationIconSpec struct {
 
 type PresentationLocalizationSpec struct {
 	Locale        string                         `json:"locale"`
-	PluginName    string                         `json:"plugin_name"`
+	AppName       string                         `json:"app_name"`
 	PublisherName string                         `json:"publisher_name,omitempty"`
 	Summary       string                         `json:"summary"`
 	Description   []string                       `json:"description"`
@@ -60,7 +60,7 @@ type LocalizedSettingPresentation struct {
 }
 
 type PresentationCatalog struct {
-	Category      PluginCategory        `json:"category,omitempty"`
+	Category      AppCategory           `json:"category,omitempty"`
 	DefaultLocale string                `json:"default_locale"`
 	Locales       []PresentationLocale  `json:"locales"`
 	Icon          *PresentationIconSpec `json:"icon,omitempty"`
@@ -68,7 +68,7 @@ type PresentationCatalog struct {
 
 type PresentationLocale struct {
 	Locale        string                        `json:"locale"`
-	PluginName    string                        `json:"plugin_name"`
+	AppName       string                        `json:"app_name"`
 	PublisherName string                        `json:"publisher_name,omitempty"`
 	Summary       string                        `json:"summary"`
 	Description   []string                      `json:"description"`
@@ -90,11 +90,11 @@ type ResolvedSettingPresentation struct {
 }
 
 type ResolvedPresentation struct {
-	Category        PluginCategory                `json:"category"`
+	Category        AppCategory                   `json:"category"`
 	RequestedLocale string                        `json:"requested_locale,omitempty"`
 	ResolvedLocale  string                        `json:"resolved_locale"`
 	DefaultLocale   string                        `json:"default_locale"`
-	PluginName      string                        `json:"plugin_name"`
+	AppName         string                        `json:"app_name"`
 	PublisherName   string                        `json:"publisher_name,omitempty"`
 	Summary         string                        `json:"summary"`
 	Description     []string                      `json:"description"`
@@ -109,7 +109,7 @@ func (m Manifest) PresentationCatalog() PresentationCatalog {
 	locales := make([]PresentationLocale, 0)
 	defaultLocale := PresentationLocale{
 		Locale:        m.Presentation.DefaultLocale,
-		PluginName:    m.Plugin.DisplayName,
+		AppName:       m.App.DisplayName,
 		PublisherName: m.Publisher.DisplayName,
 		Summary:       m.Presentation.Summary,
 		Description:   cloneStrings(m.Presentation.Description),
@@ -142,7 +142,7 @@ func (m Manifest) PresentationCatalog() PresentationCatalog {
 		}
 		locale := PresentationLocale{
 			Locale:        localization.Locale,
-			PluginName:    localization.PluginName,
+			AppName:       localization.AppName,
 			PublisherName: localization.PublisherName,
 			Summary:       localization.Summary,
 			Description:   cloneStrings(localization.Description),
@@ -204,7 +204,7 @@ func ResolvePresentation(catalog PresentationCatalog, requestedLocale string) Re
 		RequestedLocale: requestedCanonical,
 		ResolvedLocale:  resolved.Locale,
 		DefaultLocale:   catalog.DefaultLocale,
-		PluginName:      resolved.PluginName,
+		AppName:         resolved.AppName,
 		PublisherName:   resolved.PublisherName,
 		Summary:         resolved.Summary,
 		Description:     cloneStrings(resolved.Description),
@@ -226,7 +226,7 @@ func clonePresentationIcon(icon *PresentationIconSpec) *PresentationIconSpec {
 
 func validatePresentation(m Manifest) error {
 	if m.Presentation.Category != "" && !m.Presentation.Category.Valid() {
-		return ValidationError{Field: "presentation.category", Message: "must be a predefined plugin category"}
+		return ValidationError{Field: "presentation.category", Message: "must be a predefined app category"}
 	}
 	if m.Presentation.Icon != nil {
 		if err := validatePresentationIconPath(m.Presentation.Icon.Path); err != nil {
@@ -240,7 +240,7 @@ func validatePresentation(m Manifest) error {
 	if !ok || defaultLocale != m.Presentation.DefaultLocale {
 		return ValidationError{Field: "presentation.default_locale", Message: "must be a canonical BCP 47 language tag"}
 	}
-	if err := validatePresentationText("plugin.display_name", m.Plugin.DisplayName, 128); err != nil {
+	if err := validatePresentationText("app.display_name", m.App.DisplayName, 128); err != nil {
 		return err
 	}
 	if m.Publisher.DisplayName != "" {
@@ -275,7 +275,7 @@ func validatePresentation(m Manifest) error {
 			return ValidationError{Field: field + ".locale", Message: "must be unique and different from default_locale"}
 		}
 		seenLocales[locale] = struct{}{}
-		if err := validatePresentationText(field+".plugin_name", localization.PluginName, 128); err != nil {
+		if err := validatePresentationText(field+".app_name", localization.AppName, 128); err != nil {
 			return err
 		}
 		if m.Publisher.DisplayName == "" {

@@ -8,7 +8,7 @@ import (
 
 func TestRepositoryIndexScaffoldAndAuthorCheck(t *testing.T) {
 	root := t.TempDir()
-	manifest := `{"schema_version":"redevplugin.source.v1","publisher":{"display_name":"Example"},"plugin":{"slug":"plugin","display_name":"Plugin","version":"1.0.0"},"api":{"major":1,"optional_features":[]},"permissions":[],"presentation":{"locales":{"default":"en-US"}},"surfaces":[],"workers":[],"methods":[]}`
+	manifest := `{"schema_version":"redevplugin.source.v2","publisher":{"display_name":"Example"},"app":{"slug":"sample-app","display_name":"Sample App","version":"1.0.0"},"api":{"major":1,"optional_features":[]},"permissions":[],"presentation":{"locales":{"default":"en-US"}},"surfaces":[],"workers":[],"methods":[]}`
 	if err := os.WriteFile(filepath.Join(root, "manifest.json"), []byte(manifest), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -21,7 +21,7 @@ func TestRepositoryIndexScaffoldAndAuthorCheck(t *testing.T) {
 	if err := runRepositoryIndex([]string{"inspect", root, "--json"}); err != nil {
 		t.Fatal(err)
 	}
-	if err := checkEnclosingRepositoryIndex(root, "plugin"); err != nil {
+	if err := checkEnclosingRepositoryIndex(root, "sample-app"); err != nil {
 		t.Fatal(err)
 	}
 	if err := checkEnclosingRepositoryIndex(root, "other"); err == nil {

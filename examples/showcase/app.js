@@ -4799,8 +4799,8 @@ var PluginPlatformClient = class {
     );
     return inspection;
   }
-  listRepositoryPlugins(request2, options = {}) {
-    return this.#requestQuery("/_redevplugin/api/plugins/repository/plugins/query", request2, options);
+  listRepositoryApps(request2, options = {}) {
+    return this.#requestQuery("/_redevplugin/api/apps/repository/query", request2, options);
   }
   setAutomaticUpdates(request2, options = {}) {
     return this.#requestMutation("POST", "/_redevplugin/api/plugins/updates/preferences", request2, options);

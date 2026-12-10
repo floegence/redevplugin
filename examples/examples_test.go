@@ -59,10 +59,10 @@ func TestExampleWorkerArtifactsUseCanonicalLinuxBuildAndSourceLock(t *testing.T)
 		`--remap-path-prefix=${root}=/workspace`,
 		`--remap-path-prefix=${cargoHome}=/cargo`,
 		`--remap-path-prefix=/repo=/workspace`,
-		`--remap-path-prefix=/tmp/canonical-cargo-home=/cargo`,
+		`--remap-path-prefix=/out/cargo-home=/cargo`,
 		`"--network", "none"`,
 		`hostWasmTarget},dst=${containerWasmTarget},readonly`,
-		`hostCargoRegistry},dst=/tmp/canonical-cargo-home/registry,readonly`,
+		`hostCargoRegistry},dst=/out/cargo-home/registry,readonly`,
 		`cargo build --offline --locked`,
 		`3152d1cbc104215914e27562980c0d99b4164c7f1aa578794e003b16ce065c32`,
 		`snapshotCanonicalCargoSources`,
@@ -296,8 +296,8 @@ func TestExamplePluginPackagesAreCompleteAndInstallable(t *testing.T) {
 			if err != nil {
 				t.Fatalf("BuildFromDir(%s) error = %v", name, err)
 			}
-			if pkg.Manifest.PluginID() != want.pluginID {
-				t.Fatalf("plugin id = %q, want %q", pkg.Manifest.PluginID(), want.pluginID)
+			if pkg.Manifest.AppID() != want.pluginID {
+				t.Fatalf("plugin id = %q, want %q", pkg.Manifest.AppID(), want.pluginID)
 			}
 			assertStringSet(t, "methods", methodNames(pkg.Manifest), want.methods)
 			assertStringSet(t, "stores", storeNames(pkg.Manifest), want.stores)

@@ -69,7 +69,7 @@ type GitHubReleaseTag struct {
 }
 
 // ReleaseTags is bounded and fails on truncation so an incomplete page set can
-// never be reported as the newest plugin version.
+// never be reported as the newest App version.
 func (client *GitHubRESTReleaseClient) ReleaseTags(ctx context.Context, owner, repository string) ([]GitHubReleaseTag, error) {
 	owner, repository, err := canonicalGitHubAPIRepository(owner, repository)
 	if err != nil {
@@ -100,37 +100,37 @@ func (client *GitHubRESTReleaseClient) ReleaseTags(ctx context.Context, owner, r
 	return nil, invalidSource("github_releases", "release listing exceeds limit")
 }
 
-func selectRepositoryPlugin(index repositoryindex.Index, host, pluginID string) (repositoryindex.Plugin, error) {
+func selectRepositoryApp(index repositoryindex.Index, host, appID string) (repositoryindex.App, error) {
 	if err := repositoryindex.Validate(index); err != nil {
-		return repositoryindex.Plugin{}, invalidSource("github_index", "%v", err)
+		return repositoryindex.App{}, invalidSource("github_index", "%v", err)
 	}
-	found := map[string]repositoryindex.Plugin{}
+	found := map[string]repositoryindex.App{}
 	for _, target := range index.Targets {
 		if host != "" && target.Host != host {
 			continue
 		}
-		for _, p := range target.Plugins {
-			if pluginID == "" || p.PluginID == pluginID {
-				found[p.PluginID] = p
+		for _, app := range target.Apps {
+			if appID == "" || app.AppID == appID {
+				found[app.AppID] = app
 			}
 		}
 	}
 	if len(found) != 1 {
-		return repositoryindex.Plugin{}, invalidSource("github_index", "select one plugin from the repository index")
+		return repositoryindex.App{}, invalidSource("github_index", "select one app from the repository index")
 	}
-	for _, p := range found {
-		return p, nil
+	for _, app := range found {
+		return app, nil
 	}
 	panic("unreachable")
 }
-func selectPluginTag(plugin repositoryindex.Plugin, tags []GitHubReleaseTag) (string, error) {
+func selectAppTag(app repositoryindex.App, tags []GitHubReleaseTag) (string, error) {
 	var selected string
 	var latest version.SemVer
 	for _, r := range tags {
 		if r.Draft || r.Prerelease {
 			continue
 		}
-		v, err := repositoryindex.VersionFromTag(plugin.Release.TagTemplate, r.Tag)
+		v, err := repositoryindex.VersionFromTag(app.Release.TagTemplate, r.Tag)
 		if err != nil {
 			continue
 		}
@@ -144,14 +144,14 @@ func selectPluginTag(plugin repositoryindex.Plugin, tags []GitHubReleaseTag) (st
 		}
 	}
 	if selected == "" {
-		return "", externalError(ErrorGitHubRelease, "resolve_github", "", fmt.Errorf("no stable release matches the selected plugin"))
+		return "", externalError(ErrorGitHubRelease, "resolve_github", "", fmt.Errorf("no stable release matches the selected app"))
 	}
 	return selected, nil
 }
 
-// ListPlugins exposes the same validated index used by package resolution so a
+// ListApps exposes the same validated index used by package resolution so a
 // host can present a choice without maintaining its own GitHub/index parser.
-func (resolver *GitHubReleaseResolver) ListPlugins(ctx context.Context, repositoryURL, host string) ([]repositoryindex.Plugin, error) {
+func (resolver *GitHubReleaseResolver) ListApps(ctx context.Context, repositoryURL, host string) ([]repositoryindex.App, error) {
 	if resolver == nil || resolver.client == nil {
 		return nil, invalidSource("github_index", "resolver is unavailable")
 	}
@@ -168,19 +168,19 @@ func (resolver *GitHubReleaseResolver) ListPlugins(ctx context.Context, reposito
 	if err = repositoryindex.Validate(index); err != nil {
 		return nil, err
 	}
-	out := []repositoryindex.Plugin{}
+	out := []repositoryindex.App{}
 	seen := map[string]bool{}
 	for _, target := range index.Targets {
 		if host != "" && target.Host != host {
 			continue
 		}
-		for _, plugin := range target.Plugins {
-			if !seen[plugin.PluginID] {
-				seen[plugin.PluginID] = true
-				out = append(out, plugin)
+		for _, app := range target.Apps {
+			if !seen[app.AppID] {
+				seen[app.AppID] = true
+				out = append(out, app)
 			}
 		}
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].PluginID < out[j].PluginID })
+	sort.Slice(out, func(i, j int) bool { return out[i].AppID < out[j].AppID })
 	return out, nil
 }

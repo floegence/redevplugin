@@ -4,7 +4,7 @@ Use the SDK version reported with this guide. Copy `binding` into manifest
 `capability_bindings`, and only the needed `methods[].declaration` entries into
 `methods`. When renaming `binding_id`, update the routes and `capabilityBinding`.
 
-For a role shipped by the plugin, declare `agent.conversation.role.open` and include
+For a role shipped by the App, declare `agent.conversation.role.open` and include
 `agents.json` at the root of the built package (current templates copy `ui/agents.json` there).
 It is an array of ordinary profiles, e.g. `[{"id":"assistant","instructions":"Help with this object.","methods":[]}]`.
 Keep the ID stable. When adopting an existing dynamic binding use its original profile ID
@@ -21,14 +21,14 @@ const agent = await client.openAgent("assistant");
 const conversation = await agent.conversations.open({ key: "main" });
 // From a user settings action, using the trusted host configuration panel:
 const outcome = await agent.reviewConfiguration({ area: "models", conversation });
-// "cancelled" is a normal return to the plugin. Only "saved" confirms completion.
+// "cancelled" is a normal return to the App. Only "saved" confirms completion.
 ```
 
 Use `bindAgent` for runtime-edited profiles. Editing one requires its known revision.
 Never guess the revision, create another key on conflict, or match English exception text.
 
 The example needs manifest routes for `agent.conversation.role.open`, `.open` and
-`.configure`. Profile `methods` has a different meaning: it selects native plugin
+`.configure`. Profile `methods` has a different meaning: it selects native App
 methods the Agent may call back into. It may be empty for a text-only Agent;
 manifest capability routes still must be declared.
 
@@ -122,8 +122,8 @@ interface or remove the requested model-configuration control.
 
 `agent.binding.available` reports binding availability, not universal model
 readiness or proof of a successful response. Model selection and credentials
-belong to the host; never place credentials in plugin code or persistent context.
-The author's own chat model and permission mode are not plugin authorization.
+belong to the host; never place credentials in App code or persistent context.
+The author's own chat model and permission mode are not App authorization.
 
 Check declarations and authorization separately, then exercise the requested
 flow. Keep configuration available when setup fails and report the structured blocker.

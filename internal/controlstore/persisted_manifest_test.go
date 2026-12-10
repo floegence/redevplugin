@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/floegence/redevplugin/v3/internal/canonicaljson"
 	"github.com/floegence/redevplugin/v3/pkg/manifest"
 	"github.com/floegence/redevplugin/v3/pkg/registry"
 )
@@ -22,6 +23,14 @@ func storedPreWebManifest(t *testing.T, record registry.PluginRecord) registry.P
 	if err := json.Unmarshal([]byte(record.CanonicalManifest), &document); err != nil {
 		t.Fatal(err)
 	}
+	app := document["app"].(map[string]any)
+	delete(document, "app")
+	document["schema_version"] = manifest.SchemaVersionV9
+	document["plugin"] = map[string]any{
+		"plugin_id":    app["app_id"],
+		"display_name": app["display_name"],
+		"version":      app["version"],
+	}
 	for _, value := range document["surfaces"].([]any) {
 		delete(value.(map[string]any), "web")
 	}
@@ -29,7 +38,7 @@ func storedPreWebManifest(t *testing.T, record registry.PluginRecord) registry.P
 	if err != nil {
 		t.Fatal(err)
 	}
-	canonical, err := manifest.CanonicalJSON(raw)
+	canonical, err := canonicaljson.CanonicalJSON(raw)
 	if err != nil {
 		t.Fatal(err)
 	}

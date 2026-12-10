@@ -1,6 +1,11 @@
 [
   {
     "method": "POST",
+    "path": "/_redevplugin/api/apps/repository/query",
+    "effect": "query"
+  },
+  {
+    "method": "POST",
     "path": "/_redevplugin/api/plugins/catalog/query",
     "effect": "query"
   },
@@ -198,11 +203,6 @@
     "method": "POST",
     "path": "/_redevplugin/api/plugins/permissions/revoke",
     "effect": "mutation"
-  },
-  {
-    "method": "POST",
-    "path": "/_redevplugin/api/plugins/repository/plugins/query",
-    "effect": "query"
   },
   {
     "method": "POST",

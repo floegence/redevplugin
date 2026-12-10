@@ -1,4 +1,4 @@
-import { resolvePluginCategory, type PluginCategory } from "./category.js";
+import { resolveAppCategory, type AppCategory } from "./category.js";
 
 export type SettingOptionPresentation = Readonly<{
   value: string;
@@ -18,7 +18,7 @@ export type ResolvedSettingPresentation = Readonly<{
 
 export type PresentationLocale = Readonly<{
   locale: string;
-  plugin_name: string;
+  app_name: string;
   publisher_name?: string;
   summary: string;
   description: readonly string[];
@@ -29,17 +29,17 @@ export type PresentationLocale = Readonly<{
 }>;
 
 export type PresentationCatalog = Readonly<{
-  category?: PluginCategory;
+  category?: AppCategory;
   default_locale: string;
   locales: readonly PresentationLocale[];
 }>;
 
 export type ResolvedPresentation = Readonly<{
-  category: PluginCategory;
+  category: AppCategory;
   requested_locale?: string;
   resolved_locale: string;
   default_locale: string;
-  plugin_name: string;
+  app_name: string;
   publisher_name?: string;
   summary: string;
   description: readonly string[];
@@ -66,7 +66,7 @@ export function resolvePresentation(
       }
     }
   }
-  return { ...deepClonePresentation(resolved, catalog.default_locale, requested), category: resolvePluginCategory(catalog.category) };
+  return { ...deepClonePresentation(resolved, catalog.default_locale, requested), category: resolveAppCategory(catalog.category) };
 }
 
 function canonicalLocale(value: string): string | undefined {
@@ -99,7 +99,7 @@ function deepClonePresentation(
     ...(requestedLocale === undefined ? {} : { requested_locale: requestedLocale }),
     resolved_locale: locale.locale,
     default_locale: defaultLocale,
-    plugin_name: locale.plugin_name,
+    app_name: locale.app_name,
     ...(locale.publisher_name === undefined ? {} : { publisher_name: locale.publisher_name }),
     summary: locale.summary,
     description: [...locale.description],

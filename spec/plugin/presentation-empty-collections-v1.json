@@ -3,7 +3,7 @@
   "locales": [
     {
       "locale": "en-US",
-      "plugin_name": "Example",
+      "app_name": "Example",
       "publisher_name": "Example Publisher",
       "summary": "Example",
       "description": [

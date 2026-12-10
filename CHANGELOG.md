@@ -1,5 +1,12 @@
 # Changelog
 
+## v3.47.0
+
+- Make manifest v10 with `app.app_id`, author source v2 with `app.slug`, and repository-index v2 with `apps[]` the sole current author and package identity contracts. Older admission formats are rejected.
+- Preserve the bounded v9 stored-manifest reader only for read-only inventory of retained historical packages. It never changes signed bytes or authorizes installation or execution.
+- Expose App identity and presentation names from author CLI, package inspection, and discovery projections. Keep runtime and platform-internal plugin identifiers unchanged.
+- Upgrade the canonical platform artifact version to 3.47.0.
+
 ## v3.46.0
 
 - A host can transfer a standalone schedule ledger into its own database schema with `schedule.HandoffLedger`. One transaction delivers every plan and dispatch receipt under its retained identity, including unresolved submissions.

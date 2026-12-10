@@ -326,7 +326,7 @@ func TestOpenDistributionPackageAssetWaitIsCancelable(t *testing.T) {
 }
 
 func TestOpenDistributionInspectionRejectsStaleCatalogEvidence(t *testing.T) {
-	for _, field := range []string{"publisher", "plugin", "version", "package", "summary", "contracts"} {
+	for _, field := range []string{"publisher", "app", "version", "package", "summary", "contracts"} {
 		t.Run(field, func(t *testing.T) {
 			h, _, _ := newTestHost(t)
 			stage := &externalPackageTestStage{pkg: readTestPackage(t, buildVersionedLifecyclePackage(t, "1.0.0", "Package"))}
@@ -335,8 +335,8 @@ func TestOpenDistributionInspectionRejectsStaleCatalogEvidence(t *testing.T) {
 			switch field {
 			case "publisher":
 				req.ExpectedPublisherID = "another-publisher"
-			case "plugin":
-				req.ExpectedPluginID = "another.plugin"
+			case "app":
+				req.ExpectedAppID = "another.app"
 			case "version":
 				req.ExpectedVersion = "2.0.0"
 			case "package":
@@ -443,7 +443,7 @@ func TestLocalPreviewSelectsExactPackageRevisionsIndependentlyOfReleaseVersion(t
 		if err != nil {
 			t.Fatalf("select %s %s: %v", candidate.version, candidate.name, err)
 		}
-		if record.Version != candidate.version || record.Manifest.Plugin.DisplayName != candidate.name || record.ManagementRevision <= previous.ManagementRevision || record.PluginInstanceID != previous.PluginInstanceID {
+		if record.Version != candidate.version || record.Manifest.App.DisplayName != candidate.name || record.ManagementRevision <= previous.ManagementRevision || record.PluginInstanceID != previous.PluginInstanceID {
 			t.Fatalf("wrong local revision selected: %+v", record)
 		}
 	}

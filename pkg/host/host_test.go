@@ -5763,10 +5763,10 @@ func lifecycleManifestJSON(version string, title string) string {
 		title = "Lifecycle"
 	}
 	return `{
-		"schema_version": "redevplugin.manifest.v9",
+		"schema_version": "redevplugin.manifest.v10",
 		"publisher": {"publisher_id": "example", "display_name": "Example"},
-		"plugin": {
-			"plugin_id": "com.example.lifecycle",
+		"app": {
+			"app_id": "com.example.lifecycle",
 			"display_name": ` + strconv.Quote(title) + `,
 			"version": ` + strconv.Quote(version) + `
 		},
@@ -5786,10 +5786,10 @@ func lifecycleManifestJSON(version string, title string) string {
 
 func storageFixtureManifestJSON() string {
 	return `{
-		"schema_version": "redevplugin.manifest.v9",
+		"schema_version": "redevplugin.manifest.v10",
 		"publisher": {"publisher_id": "example", "display_name": "Example"},
-		"plugin": {
-			"plugin_id": "com.example.storage",
+		"app": {
+			"app_id": "com.example.storage",
 			"display_name": "Storage",
 			"version": "1.0.0"
 		},
@@ -5826,10 +5826,10 @@ func storageFixtureManifestJSON() string {
 
 func settingsFixtureManifestJSON() string {
 	return `{
-		"schema_version": "redevplugin.manifest.v9",
+		"schema_version": "redevplugin.manifest.v10",
 		"publisher": {"publisher_id": "example", "display_name": "Example"},
-		"plugin": {
-			"plugin_id": "com.example.settings",
+		"app": {
+			"app_id": "com.example.settings",
 			"display_name": "Settings",
 			"version": "1.0.0"
 		},
@@ -5858,10 +5858,10 @@ func dataShapeFixtureManifestJSON(opts dataShapeFixtureOptions) string {
 		version = "1.0.0"
 	}
 	return `{
-		"schema_version": "redevplugin.manifest.v9",
+		"schema_version": "redevplugin.manifest.v10",
 		"publisher": {"publisher_id": "example", "display_name": "Example"},
-		"plugin": {
-			"plugin_id": "com.example.data-shape",
+		"app": {
+			"app_id": "com.example.data-shape",
 			"display_name": "Data Shape",
 			"version": ` + strconv.Quote(version) + `
 		},
@@ -5898,10 +5898,10 @@ func rpcFixtureManifestJSON(version string, title string) string {
 		title = "RPC"
 	}
 	return `{
-		"schema_version": "redevplugin.manifest.v9",
+		"schema_version": "redevplugin.manifest.v10",
 		"publisher": {"publisher_id": "example", "display_name": "Example"},
-		"plugin": {
-			"plugin_id": "com.example.rpc",
+		"app": {
+			"app_id": "com.example.rpc",
 			"display_name": ` + strconv.Quote(title) + `,
 			"version": ` + strconv.Quote(version) + `
 		},
@@ -5926,10 +5926,10 @@ func rpcFixtureManifestJSON(version string, title string) string {
 
 func dangerousRPCFixtureManifestJSON() string {
 	return `{
-		"schema_version": "redevplugin.manifest.v9",
+		"schema_version": "redevplugin.manifest.v10",
 		"publisher": {"publisher_id": "example", "display_name": "Example"},
-		"plugin": {
-			"plugin_id": "com.example.danger",
+		"app": {
+			"app_id": "com.example.danger",
 			"display_name": "Danger",
 			"version": "1.0.0"
 		},
@@ -5954,10 +5954,10 @@ func dangerousRPCFixtureManifestJSON() string {
 
 func operationRPCFixtureManifestJSON() string {
 	return `{
-		"schema_version": "redevplugin.manifest.v9",
+		"schema_version": "redevplugin.manifest.v10",
 		"publisher": {"publisher_id": "example", "display_name": "Example"},
-		"plugin": {
-			"plugin_id": "com.example.operation",
+		"app": {
+			"app_id": "com.example.operation",
 			"display_name": "Operation",
 			"version": "1.0.0"
 		},
@@ -5982,10 +5982,10 @@ func operationRPCFixtureManifestJSON() string {
 
 func subscriptionRPCFixtureManifestJSON() string {
 	return `{
-		"schema_version": "redevplugin.manifest.v9",
+		"schema_version": "redevplugin.manifest.v10",
 		"publisher": {"publisher_id": "example", "display_name": "Example"},
-		"plugin": {
-			"plugin_id": "com.example.subscription",
+		"app": {
+			"app_id": "com.example.subscription",
 			"display_name": "Subscription",
 			"version": "1.0.0"
 		},
@@ -6010,10 +6010,10 @@ func subscriptionRPCFixtureManifestJSON() string {
 
 func coreActionFixtureManifestJSON() string {
 	return `{
-		"schema_version": "redevplugin.manifest.v9",
+		"schema_version": "redevplugin.manifest.v10",
 		"publisher": {"publisher_id": "example", "display_name": "Example"},
-		"plugin": {
-			"plugin_id": "com.example.core",
+		"app": {
+			"app_id": "com.example.core",
 			"display_name": "Core Action",
 			"version": "1.0.0"
 		},
@@ -6087,10 +6087,10 @@ func workerMethodSchemasJSON() string {
 
 func workerFixtureManifestJSON() string {
 	return `{
-		"schema_version": "redevplugin.manifest.v9",
+		"schema_version": "redevplugin.manifest.v10",
 		"publisher": {"publisher_id": "example", "display_name": "Example"},
-		"plugin": {
-			"plugin_id": "com.example.worker",
+		"app": {
+			"app_id": "com.example.worker",
 			"display_name": "Worker",
 			"version": "1.0.0"
 		},
@@ -6125,10 +6125,10 @@ func workerFixtureManifestJSON() string {
 
 func workerNetworkFixtureManifestJSON() string {
 	return `{
-		"schema_version": "redevplugin.manifest.v9",
+		"schema_version": "redevplugin.manifest.v10",
 		"publisher": {"publisher_id": "example", "display_name": "Example"},
-		"plugin": {
-			"plugin_id": "com.example.worker.network",
+		"app": {
+			"app_id": "com.example.worker.network",
 			"display_name": "Worker Network",
 			"version": "1.0.0"
 		},
@@ -6180,10 +6180,10 @@ func workerNetworkBrokerAccessJSON(transport connectivity.Transport) string {
 
 func workerStorageFixtureManifestJSON() string {
 	return `{
-		"schema_version": "redevplugin.manifest.v9",
+		"schema_version": "redevplugin.manifest.v10",
 		"publisher": {"publisher_id": "example", "display_name": "Example"},
-		"plugin": {
-			"plugin_id": "com.example.worker.storage",
+		"app": {
+			"app_id": "com.example.worker.storage",
 			"display_name": "Worker Storage",
 			"version": "1.0.0"
 		},
@@ -6228,10 +6228,10 @@ func workerStorageFixtureManifestJSON() string {
 
 func workerStorageKVFixtureManifestJSON() string {
 	return `{
-		"schema_version": "redevplugin.manifest.v9",
+		"schema_version": "redevplugin.manifest.v10",
 		"publisher": {"publisher_id": "example", "display_name": "Example"},
-		"plugin": {
-			"plugin_id": "com.example.worker.storage.kv",
+		"app": {
+			"app_id": "com.example.worker.storage.kv",
 			"display_name": "Worker Storage KV",
 			"version": "1.0.0"
 		},
@@ -6276,10 +6276,10 @@ func workerStorageKVFixtureManifestJSON() string {
 
 func workerStorageSQLiteFixtureManifestJSON() string {
 	return `{
-		"schema_version": "redevplugin.manifest.v9",
+		"schema_version": "redevplugin.manifest.v10",
 		"publisher": {"publisher_id": "example", "display_name": "Example"},
-		"plugin": {
-			"plugin_id": "com.example.worker.storage.sqlite",
+		"app": {
+			"app_id": "com.example.worker.storage.sqlite",
 			"display_name": "Worker Storage SQLite",
 			"version": "1.0.0"
 		},
@@ -6328,10 +6328,10 @@ func networkFixtureManifestJSON(blocked bool) string {
 		httpDestination = "http://localhost"
 	}
 	return `{
-		"schema_version": "redevplugin.manifest.v9",
+		"schema_version": "redevplugin.manifest.v10",
 		"publisher": {"publisher_id": "example", "display_name": "Example"},
-		"plugin": {
-			"plugin_id": "com.example.network",
+		"app": {
+			"app_id": "com.example.network",
 			"display_name": "Network",
 			"version": "1.0.0"
 		},

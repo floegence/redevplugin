@@ -19,35 +19,35 @@ import (
 type TemplateResult struct {
 	OK        bool     `json:"ok"`
 	Kind      string   `json:"kind"`
-	PluginID  string   `json:"plugin_id"`
+	AppID     string   `json:"app_id"`
 	Version   string   `json:"version"`
 	OutputDir string   `json:"output_dir"`
 	Files     []string `json:"files"`
 }
 
-type scaffoldManifestV9 struct {
+type scaffoldManifestV10 struct {
 	NetworkAccess *manifest.NetworkAccessSpec   `json:"network_access,omitempty"`
 	Storage       *manifest.StorageSpec         `json:"storage,omitempty"`
 	SchemaVersion string                        `json:"schema_version"`
 	Publisher     manifest.Publisher            `json:"publisher"`
-	Plugin        scaffoldPluginV9              `json:"plugin"`
+	App           scaffoldAppV10                `json:"app"`
 	API           manifest.PublicAPIRequirement `json:"api"`
 	Permissions   []manifest.PermissionID       `json:"permissions"`
-	Presentation  scaffoldPresentationV9        `json:"presentation"`
+	Presentation  scaffoldPresentationV10       `json:"presentation"`
 	Surfaces      []manifest.SurfaceSpec        `json:"surfaces"`
 	Workers       []scaffoldWorkerV9            `json:"workers"`
 	Methods       []scaffoldMethodV9            `json:"methods"`
 	Intents       []manifest.IntentSpec         `json:"intents"`
 }
 
-type scaffoldPluginV9 struct {
-	PluginID    string `json:"plugin_id"`
+type scaffoldAppV10 struct {
+	AppID       string `json:"app_id"`
 	DisplayName string `json:"display_name"`
 	Version     string `json:"version"`
 }
 
-type scaffoldPresentationV9 struct {
-	Category manifest.PluginCategory `json:"category"`
+type scaffoldPresentationV10 struct {
+	Category manifest.AppCategory `json:"category"`
 	Locales  map[string]string       `json:"locales"`
 }
 
@@ -86,47 +86,47 @@ var scaffoldWorkerWASM []byte
 //go:embed scaffold_assets/worker-lib.rs
 var scaffoldWorkerRust []byte
 
-func Init(pluginID string, displayName string, outDir string, template string) (TemplateResult, error) {
-	pluginID = strings.TrimSpace(pluginID)
+func Init(slug string, displayName string, outDir string, template string) (TemplateResult, error) {
+	slug = strings.TrimSpace(slug)
 	displayName = strings.TrimSpace(displayName)
 	outDir = strings.TrimSpace(outDir)
 	if outDir == "" {
 		return TemplateResult{}, fmt.Errorf("output directory is required")
 	}
-	files, err := templateFiles(pluginID, displayName, template)
+	files, err := templateFiles(slug, displayName, template)
 	if err != nil {
 		return TemplateResult{}, err
 	}
-	return writeTemplateFiles(pluginID, outDir, files)
+	return writeTemplateFiles(slug, outDir, files)
 }
 
 // templateFiles validates the complete author input before any filesystem or
 // durable initialization claim is created.
-func templateFiles(pluginID, displayName, template string) (map[string][]byte, error) {
+func templateFiles(slug, displayName, template string) (map[string][]byte, error) {
 	if template != "web" && template != "data" && template != "worker" && template != "monitor" && template != "files" {
 		return nil, fmt.Errorf("unknown template %q; choose web, data, worker, monitor or files", template)
 	}
-	pluginID = strings.TrimSpace(pluginID)
+	slug = strings.TrimSpace(slug)
 	displayName = strings.TrimSpace(displayName)
-	if err := pluginidentity.ValidateSlug(pluginID); err != nil {
+	if err := pluginidentity.ValidateSlug(slug); err != nil {
 		return nil, err
 	}
 	if displayName == "" {
 		return nil, fmt.Errorf("display_name is required")
 	}
 	platformVersion := version.CurrentPlatformVersion()
-	manifestDoc := scaffoldManifestV9{
-		SchemaVersion: manifest.SchemaVersionV9,
+	manifestDoc := scaffoldManifestV10{
+		SchemaVersion: manifest.SchemaVersionV10,
 		Publisher: manifest.Publisher{
 			PublisherID: "local.generated",
 			DisplayName: "Local Generated",
 		},
-		Plugin:       scaffoldPluginV9{PluginID: pluginID, DisplayName: displayName, Version: "0.1.0"},
+		App:          scaffoldAppV10{AppID: slug, DisplayName: displayName, Version: "0.1.0"},
 		API:          manifest.PublicAPIRequirement{Major: 1, OptionalFeatures: []manifest.FeatureID{manifest.FeatureIOStream}},
 		Permissions:  []manifest.PermissionID{},
-		Presentation: scaffoldPresentationV9{Category: "other", Locales: map[string]string{"default": "en-US"}},
+		Presentation: scaffoldPresentationV10{Category: "other", Locales: map[string]string{"default": "en-US"}},
 		Surfaces: []manifest.SurfaceSpec{{
-			SurfaceID: pluginID + ".view",
+			SurfaceID: slug + ".view",
 			Kind:      manifest.SurfaceView,
 			Intent:    manifest.SurfaceIntentPrimary,
 			Label:     displayName,
@@ -145,7 +145,7 @@ func templateFiles(pluginID, displayName, template string) (map[string][]byte, e
 	}
 	manifestDoc.Methods = append(manifestDoc.Methods, scaffoldMethodV9{
 		Method: "application.read", Effect: manifest.MethodEffectRead, Execution: manifest.MethodExecutionSync,
-		Route:          manifest.MethodRouteSpec{Kind: manifest.MethodRouteSurface, SurfaceID: pluginID + ".view"},
+		Route:          manifest.MethodRouteSpec{Kind: manifest.MethodRouteSurface, SurfaceID: slug + ".view"},
 		RequestSchema:  map[string]any{"type": "object", "additionalProperties": false},
 		ResponseSchema: closedRequiredMethodObjectSchema(map[string]any{"message": map[string]any{"type": "string"}}, []string{"message"}),
 	})
@@ -166,7 +166,7 @@ func templateFiles(pluginID, displayName, template string) (map[string][]byte, e
 		manifestDoc.Storage = &manifest.StorageSpec{Stores: []manifest.StoreSpec{{StoreID: "documents", Kind: "kv", Scope: "user", QuotaBytes: 8 << 20, SchemaVersion: 1}}}
 		manifestDoc.Surfaces[0].Web.Storage = []manifest.StorageBrokerAccessSpec{{StoreID: "documents", Operations: []string{"get", "put", "list"}}}
 		manifestDoc.Methods[0].ResponseSchema = closedRequiredMethodObjectSchema(map[string]any{"message": map[string]any{"type": "string"}, "revision": map[string]any{"type": "integer", "minimum": 0}}, []string{"message", "revision"})
-		manifestDoc.Methods = append(manifestDoc.Methods, scaffoldMethodV9{Method: "document.replace", Effect: manifest.MethodEffectWrite, Execution: manifest.MethodExecutionSync, Route: manifest.MethodRouteSpec{Kind: manifest.MethodRouteSurface, SurfaceID: pluginID + ".view"}, RequestSchema: closedRequiredMethodObjectSchema(map[string]any{"message": map[string]any{"type": "string", "maxLength": 24000}, "expected_revision": map[string]any{"type": "integer", "minimum": 0}}, []string{"message", "expected_revision"}), ResponseSchema: closedRequiredMethodObjectSchema(map[string]any{"applied": map[string]any{"type": "boolean"}, "revision": map[string]any{"type": "integer", "minimum": 0}}, []string{"applied", "revision"})})
+		manifestDoc.Methods = append(manifestDoc.Methods, scaffoldMethodV9{Method: "document.replace", Effect: manifest.MethodEffectWrite, Execution: manifest.MethodExecutionSync, Route: manifest.MethodRouteSpec{Kind: manifest.MethodRouteSurface, SurfaceID: slug + ".view"}, RequestSchema: closedRequiredMethodObjectSchema(map[string]any{"message": map[string]any{"type": "string", "maxLength": 24000}, "expected_revision": map[string]any{"type": "integer", "minimum": 0}}, []string{"message", "expected_revision"}), ResponseSchema: closedRequiredMethodObjectSchema(map[string]any{"applied": map[string]any{"type": "boolean"}, "revision": map[string]any{"type": "integer", "minimum": 0}}, []string{"applied", "revision"})})
 		manifestDoc.Intents = append(manifestDoc.Intents, manifest.IntentSpec{IntentID: "document.replace", Method: "document.replace"})
 	}
 	if template == "monitor" {
@@ -186,7 +186,7 @@ func templateFiles(pluginID, displayName, template string) (map[string][]byte, e
 		return nil, err
 	}
 	manifestBytes := append(append([]byte(nil), rawManifest...), '\n')
-	sourceBytes, err := manifest.AuthorSource(manifestBytes, pluginID)
+	sourceBytes, err := manifest.AuthorSource(manifestBytes, slug)
 	if err != nil {
 		return nil, err
 	}
@@ -202,14 +202,14 @@ func templateFiles(pluginID, displayName, template string) (map[string][]byte, e
 		"package.json":              []byte(scaffoldPackageJSON(platformVersion)),
 		"tsconfig.json":             []byte(scaffoldTSConfig()),
 		"scripts/build.mjs":         []byte(scaffoldBuildScript()),
-		"ui/index.html":             []byte(scaffoldIndexHTML(pluginID, displayName)),
+		"ui/index.html":             []byte(scaffoldIndexHTML(slug, displayName)),
 		"ui/styles.css":             []byte(scaffoldStylesCSS()),
 		"ui/src/app.ts":             scaffoldSource(scaffoldAppTS, displayName),
 		"rust-toolchain.toml":       []byte("[toolchain]\nchannel = \"1.98.0\"\ntargets = [\"wasm32-unknown-unknown\"]\nprofile = \"minimal\"\n"),
 		"worker/Cargo.toml":         []byte(scaffoldCargoTOML(platformVersion)),
 		"worker/src/lib.rs":         append([]byte(nil), scaffoldWorkerRust...),
 		"dist/manifest.json":        append([]byte(nil), manifestBytes...),
-		"dist/ui/index.html":        []byte(scaffoldIndexHTML(pluginID, displayName)),
+		"dist/ui/index.html":        []byte(scaffoldIndexHTML(slug, displayName)),
 		"dist/ui/assets/app.js":     scaffoldSource(scaffoldAppJS, displayName),
 		"dist/ui/assets/styles.css": append([]byte(nil), scaffoldAppCSS...),
 		"dist/workers/backend.wasm": append([]byte(nil), scaffoldWorkerWASM...),
@@ -243,7 +243,7 @@ func templateFiles(pluginID, displayName, template string) (map[string][]byte, e
 	return files, nil
 }
 
-func writeTemplateFiles(pluginID, outDir string, files map[string][]byte) (TemplateResult, error) {
+func writeTemplateFiles(slug, outDir string, files map[string][]byte) (TemplateResult, error) {
 	if _, err := os.Stat(outDir); err == nil {
 		entries, err := os.ReadDir(outDir)
 		if err != nil {
@@ -266,8 +266,8 @@ func writeTemplateFiles(pluginID, outDir string, files map[string][]byte) (Templ
 	sort.Strings(created)
 	return TemplateResult{
 		OK:        true,
-		Kind:      "plugin_scaffold",
-		PluginID:  pluginID,
+		Kind:      "app_scaffold",
+		AppID:     slug,
 		Version:   "0.1.0",
 		OutputDir: outDir,
 		Files:     created,
@@ -308,7 +308,7 @@ func scaffoldSource(source []byte, displayName string) []byte {
 
 func scaffoldPackageJSON(platformVersion string) string {
 	return fmt.Sprintf(`{
-  "name": "redevplugin-generated-plugin",
+  "name": "redevplugin-generated-app",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -451,7 +451,7 @@ Requirements: Node.js 26, npm, Rust, and the wasm32-unknown-unknown target.
     npm run check
 
 The source dependencies are pinned to ReDevPlugin %s. After rebuilding, validate
-and package the plugin from this directory:
+and package the App from this directory:
 
     redevplugin validate dist/manifest.json
     redevplugin package dist %s.redevplugin
@@ -464,10 +464,10 @@ your existing undo transaction when exposing application write operations.
 Set presentation.category in manifest.json to development, infrastructure,
 utilities, data, collaboration, productivity, games, lifestyle, health, education,
 finance, media, or other. Omission means other;
-unknown values are rejected. Categories describe the plugin and grant no permissions.
+unknown values are rejected. Categories describe the App and grant no permissions.
 
 Edit ui/src/app.ts for the surface and worker/src/lib.rs for the WASM backend.
-Add permissions to manifest.json only when the plugin
+Add permissions to manifest.json only when the App
 actually needs them.
 `, displayName, platformVersion, strings.ReplaceAll(strings.ToLower(displayName), " ", "-"))
 }

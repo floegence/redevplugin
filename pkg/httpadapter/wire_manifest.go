@@ -52,8 +52,8 @@ type manifestPublisherResponse struct {
 	DisplayName string `json:"display_name,omitempty"`
 }
 
-type manifestPluginResponse struct {
-	PluginID    string `json:"plugin_id"`
+type manifestAppResponse struct {
+	AppID       string `json:"app_id"`
 	DisplayName string `json:"display_name"`
 	Version     string `json:"version"`
 }
@@ -77,7 +77,7 @@ type manifestLocalizedSettingResponse struct {
 
 type manifestPresentationLocalizationResponse struct {
 	Locale        string                             `json:"locale"`
-	PluginName    string                             `json:"plugin_name"`
+	AppName       string                             `json:"app_name"`
 	PublisherName string                             `json:"publisher_name,omitempty"`
 	Summary       string                             `json:"summary"`
 	Description   []string                           `json:"description"`
@@ -88,7 +88,7 @@ type manifestPresentationLocalizationResponse struct {
 }
 
 type manifestPresentationResponse struct {
-	Category      manifest.PluginCategory                    `json:"category,omitempty"`
+	Category      manifest.AppCategory                       `json:"category,omitempty"`
 	DefaultLocale string                                     `json:"default_locale"`
 	Summary       string                                     `json:"summary"`
 	Description   []string                                   `json:"description"`
@@ -104,7 +104,7 @@ type manifestPresentationIconResponse struct {
 
 type presentationLocaleResponse struct {
 	Locale        string                             `json:"locale"`
-	PluginName    string                             `json:"plugin_name"`
+	AppName       string                             `json:"app_name"`
 	PublisherName string                             `json:"publisher_name,omitempty"`
 	Summary       string                             `json:"summary"`
 	Description   []string                           `json:"description"`
@@ -115,7 +115,7 @@ type presentationLocaleResponse struct {
 }
 
 type presentationCatalogResponse struct {
-	Category      manifest.PluginCategory           `json:"category,omitempty"`
+	Category      manifest.AppCategory              `json:"category,omitempty"`
 	DefaultLocale string                            `json:"default_locale"`
 	Locales       []presentationLocaleResponse      `json:"locales"`
 	Icon          *manifestPresentationIconResponse `json:"icon,omitempty"`
@@ -299,7 +299,7 @@ type manifestResponse struct {
 	DataUpgrade        *manifestDataUpgradeResponse        `json:"data_upgrade,omitempty"`
 	SchemaVersion      string                              `json:"schema_version"`
 	Publisher          manifestPublisherResponse           `json:"publisher"`
-	Plugin             manifestPluginResponse              `json:"plugin"`
+	App                manifestAppResponse                 `json:"app"`
 	API                manifestAPIResponse                 `json:"api"`
 	Permissions        []manifest.PermissionID             `json:"permissions"`
 	Presentation       manifestPresentationResponse        `json:"presentation"`
@@ -321,8 +321,8 @@ func publicManifest(source manifest.Manifest) (manifestResponse, error) {
 		Publisher: manifestPublisherResponse{
 			PublisherID: source.Publisher.PublisherID, DisplayName: source.Publisher.DisplayName,
 		},
-		Plugin: manifestPluginResponse{
-			PluginID: source.Plugin.PluginID, DisplayName: source.Plugin.DisplayName, Version: source.Plugin.Version,
+		App: manifestAppResponse{
+			AppID: source.App.AppID, DisplayName: source.App.DisplayName, Version: source.App.Version,
 		},
 		API: manifestAPIResponse{
 			Major: source.API.Major, RequiredFeatures: append([]manifest.FeatureID(nil), source.API.RequiredFeatures...),
@@ -515,7 +515,7 @@ func publicManifestPresentation(source manifest.PresentationSpec) manifestPresen
 			}
 		}
 		localizations[index] = manifestPresentationLocalizationResponse{
-			Locale: localization.Locale, PluginName: localization.PluginName, PublisherName: localization.PublisherName,
+			Locale: localization.Locale, AppName: localization.AppName, PublisherName: localization.PublisherName,
 			Summary: localization.Summary, Description: cloneRequiredWireArray(localization.Description),
 			Highlights: cloneRequiredWireArray(localization.Highlights), Keywords: cloneRequiredWireArray(localization.Keywords),
 			Surfaces: surfaces, Settings: settings,
@@ -549,7 +549,7 @@ func publicPresentationCatalog(source manifest.PresentationCatalog) presentation
 			}
 		}
 		locales[index] = presentationLocaleResponse{
-			Locale: locale.Locale, PluginName: locale.PluginName, PublisherName: locale.PublisherName,
+			Locale: locale.Locale, AppName: locale.AppName, PublisherName: locale.PublisherName,
 			Summary: locale.Summary, Description: cloneRequiredWireArray(locale.Description),
 			Highlights: cloneRequiredWireArray(locale.Highlights), Keywords: cloneRequiredWireArray(locale.Keywords),
 			Surfaces: surfaces, Settings: settings,

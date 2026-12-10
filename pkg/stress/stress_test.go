@@ -630,10 +630,10 @@ func newStressPluginData(t *testing.T, ctx context.Context, pluginInstanceIDs []
 		storeSpec.QuotaFiles = &quotaFiles
 	}
 	pluginManifest := manifest.Manifest{
-		SchemaVersion: manifest.SchemaVersionV9,
+		SchemaVersion: manifest.SchemaVersionV10,
 		Publisher:     manifest.Publisher{PublisherID: "dev.redevplugin.stress", DisplayName: "Stress"},
-		Plugin: manifest.Plugin{
-			PluginID:    "dev.redevplugin.stress.data",
+		App: manifest.App{
+			AppID:       "dev.redevplugin.stress.data",
 			DisplayName: "Stress Data",
 			Version:     "1.0.0",
 		},
@@ -665,8 +665,8 @@ func newStressPluginData(t *testing.T, ctx context.Context, pluginInstanceIDs []
 		record, err := registryStore.PutPlugin(ctx, registry.PluginRecord{
 			PluginInstanceID: pluginInstanceID,
 			PublisherID:      pluginManifest.Publisher.PublisherID,
-			PluginID:         pluginManifest.Plugin.PluginID,
-			Version:          pluginManifest.Plugin.Version,
+			PluginID:         pluginManifest.App.AppID,
+			Version:          pluginManifest.App.Version,
 			PackageSourceProvenance: registry.PackageSourceProvenance{
 				Kind: registry.PackageSourceLocalPackage,
 			},

@@ -32,8 +32,8 @@ func TestBuildAndReadPackage(t *testing.T) {
 	if read.PackageHash != built.PackageHash {
 		t.Fatalf("PackageHash mismatch: got %s want %s", read.PackageHash, built.PackageHash)
 	}
-	if read.Manifest.PluginID() != "com.example.pkg" {
-		t.Fatalf("PluginID() = %q", read.Manifest.PluginID())
+	if read.Manifest.AppID() != "com.example.pkg" {
+		t.Fatalf("PluginID() = %q", read.Manifest.AppID())
 	}
 }
 
@@ -103,8 +103,8 @@ func TestBuildGeneratedPluginFixtures(t *testing.T) {
 			if read.PackageHash != built.PackageHash {
 				t.Fatalf("PackageHash(%s) mismatch: got %s want %s", name, read.PackageHash, built.PackageHash)
 			}
-			if read.Manifest.PluginID() == "" {
-				t.Fatalf("generated fixture %s has empty plugin_id", name)
+			if read.Manifest.AppID() == "" {
+				t.Fatalf("generated fixture %s has empty app_id", name)
 			}
 		})
 	}
@@ -130,11 +130,11 @@ func TestBuildPackageIsDeterministic(t *testing.T) {
 	}
 }
 
-func TestV9RejectsUnknownManifestField(t *testing.T) {
+func TestV10RejectsUnknownManifestField(t *testing.T) {
 	base := `{
-			"schema_version":"redevplugin.manifest.v9",
+			"schema_version":"redevplugin.manifest.v10",
 			"publisher":{"publisher_id":"example","display_name":"Example"},
-			"plugin":{"plugin_id":"com.example.v9","display_name":"V9","version":"1.0.0"},
+			"app":{"app_id":"com.example.app","display_name":"App","version":"1.0.0"},
 			"api":{"major":1},
 		"permissions":[],
 		"presentation":{"locales":{"default":"en-US"}},
@@ -357,7 +357,7 @@ func TestReadClassifiesPackageValidationErrors(t *testing.T) {
 			want:    ValidationCodeManifestInvalid,
 			reason:  "manifest_field",
 			path:    "manifest.json",
-			pointer: "/plugin/version",
+			pointer: "/app/version",
 		},
 	}
 	for _, tc := range tests {
@@ -1402,10 +1402,10 @@ func minimalMemoryExportWASMForTest(exportName string) []byte {
 
 func validManifestJSON() string {
 	return `{
-		"schema_version": "redevplugin.manifest.v9",
+		"schema_version": "redevplugin.manifest.v10",
 		"publisher": {"publisher_id": "example", "display_name": "Example"},
-		"plugin": {
-			"plugin_id": "com.example.pkg",
+		"app": {
+			"app_id": "com.example.pkg",
 			"display_name": "Package",
 			"version": "1.0.0"
 		},
@@ -1422,10 +1422,10 @@ func validManifestJSON() string {
 
 func workerManifestJSON() string {
 	return `{
-		"schema_version": "redevplugin.manifest.v9",
+		"schema_version": "redevplugin.manifest.v10",
 		"publisher": {"publisher_id": "example", "display_name": "Example"},
-		"plugin": {
-			"plugin_id": "com.example.worker",
+		"app": {
+			"app_id": "com.example.worker",
 			"display_name": "Worker",
 			"version": "1.0.0"
 		},

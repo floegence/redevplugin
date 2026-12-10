@@ -1210,7 +1210,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/_redevplugin/api/plugins/repository/plugins/query": {
+    "/_redevplugin/api/apps/repository/query": {
         parameters: {
             query?: never;
             header?: never;
@@ -1219,7 +1219,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["listRepositoryPlugins"];
+        post: operations["listRepositoryApps"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1781,7 +1781,7 @@ export interface components {
         };
         PluginIntentRecord: {
             surface_id?: string;
-            plugin_id: string;
+            app_id: string;
             plugin_instance_id: string;
             publisher_id: string;
             display_name: string;
@@ -2124,7 +2124,7 @@ export interface components {
         PackagePreview: {
             /** @enum {string} */
             kind: "package_url" | "github_repository";
-            plugin_id?: string;
+            app_id?: string;
             version?: string;
             tag?: string;
             repository_id?: string;
@@ -2143,10 +2143,10 @@ export interface components {
             kind: "github_repository";
             /** Format: uri */
             url: string;
-            /** @description Exact stable tag within the selected plugin release namespace; omitted selects its highest stable SemVer. */
+            /** @description Exact stable tag within the selected app release namespace; omitted selects its highest stable SemVer. */
             tag?: string;
             host?: string;
-            plugin_id?: string;
+            app_id?: string;
             repository_id?: string;
             release_id?: string;
             asset_id?: string;
@@ -2158,7 +2158,7 @@ export interface components {
             intent: components["schemas"]["ExternalPackageIntentRequest"];
             source: components["schemas"]["ExternalPackageSource"];
             expected_publisher_id?: string;
-            expected_plugin_id?: string;
+            expected_app_id?: string;
             expected_version?: string;
             expected_package_sha256?: string;
             expected_security_summary_sha256?: string;
@@ -2426,7 +2426,7 @@ export interface components {
         };
         PresentationLocale: {
             locale: string;
-            plugin_name: string;
+            app_name: string;
             publisher_name?: string;
             summary: string;
             description: string[];
@@ -2436,9 +2436,9 @@ export interface components {
             settings: components["schemas"]["ResolvedSettingPresentation"][];
         };
         /** @enum {string} */
-        PluginCategory: "development" | "infrastructure" | "utilities" | "data" | "collaboration" | "productivity" | "games" | "lifestyle" | "health" | "education" | "finance" | "media" | "other";
+        AppCategory: "development" | "infrastructure" | "utilities" | "data" | "collaboration" | "productivity" | "games" | "lifestyle" | "health" | "education" | "finance" | "media" | "other";
         PresentationCatalog: {
-            category?: components["schemas"]["PluginCategory"];
+            category?: components["schemas"]["AppCategory"];
             default_locale: string;
             icon?: components["schemas"]["PresentationIcon"];
             locales: components["schemas"]["PresentationLocale"][];
@@ -2450,7 +2450,7 @@ export interface components {
             expires_at: string;
             intent: components["schemas"]["ExternalPackageIntent"];
             publisher_id: string;
-            plugin_id: string;
+            app_id: string;
             version: components["schemas"]["StrictSemVer"];
             presentation: components["schemas"]["PresentationCatalog"];
             presentation_sha256: string;
@@ -2489,7 +2489,7 @@ export interface components {
         PluginRecord: {
             plugin_instance_id: string;
             publisher_id: string;
-            plugin_id: string;
+            app_id: string;
             version: components["schemas"]["StrictSemVer"];
             active_fingerprint: string;
             package_hash: string;
@@ -2599,7 +2599,7 @@ export interface components {
             request_id: string;
             inspection_id: string;
             package_sha256: string;
-            plugin_id: string;
+            app_id: string;
             version: string;
             /** @enum {string} */
             mutation_outcome: "committed" | "not_committed" | "unknown";
@@ -2999,27 +2999,27 @@ export interface components {
             plugin_instance_id: string;
             expected_management_revision: number;
         };
-        ListRepositoryPluginsRequest: {
+        ListRepositoryAppsRequest: {
             /** Format: uri */
             url: string;
             host?: string;
         };
-        RepositoryPlugin: {
+        RepositoryApp: {
             slug: string;
-            plugin_id: string;
+            app_id: string;
             path: string;
             manifest: string;
-            release: components["schemas"]["RepositoryIndexV1Release"];
+            release: components["schemas"]["RepositoryIndexV2Release"];
         };
-        ListRepositoryPluginsSuccessResponse: {
+        ListRepositoryAppsSuccessResponse: {
             /** @constant */
             ok: true;
-            data: components["schemas"]["RepositoryPlugin"][];
+            data: components["schemas"]["RepositoryApp"][];
         };
         /** @description CLI and publisher projection derived exclusively from the validated package and exact capability contract artifacts. */
         PackageInspection: {
             publisher_id: string;
-            plugin_id: string;
+            app_id: string;
             version: string;
             package_sha256: string;
             entries_sha256: string;
@@ -3986,18 +3986,18 @@ export interface components {
             counts: components["schemas"]["SessionScopeV1RevokeCounts"];
         };
         SessionScopeV1PublicRevokeResult: components["schemas"]["SessionScopeV1CompleteRevokeResult"] | components["schemas"]["SessionScopeV1IncompleteRevokeResult"];
-        /** @description Read-only installed and historical package identity. Pre-Web surfaces have no web declaration and cannot execute. New package admission uses manifest-v9.schema.json exclusively. */
+        /** @description Read-only inventory projection for current v10 Apps and retained signed v9 packages. v9 bytes keep plugin.plugin_id; v10 bytes use app.app_id. Original signed bytes are never rewritten. Pre-Web v9 surfaces cannot execute. New package admission uses manifest-v10.schema.json exclusively. */
         StoredManifest: {
-            /** @constant */
-            schema_version: "redevplugin.manifest.v9";
+            /** @enum {unknown} */
+            schema_version: "redevplugin.manifest.v9" | "redevplugin.manifest.v10";
             publisher: {
                 /** @description For GitHub distribution, generated as github.repo.<observed-repository-id>. A declaration alone never proves source ownership. */
                 publisher_id: string;
                 display_name?: string;
             };
-            plugin: {
+            app?: {
                 /** @description For GitHub distribution, generated as <publisher_id>.<slug>; slug is 1–80 lowercase ASCII letters, digits and single separating hyphens. Hosts independently validate against the observed repository. */
-                plugin_id: string;
+                app_id: string;
                 display_name: string;
                 version: components["schemas"]["StoredManifestSemver"];
             };
@@ -4190,7 +4190,13 @@ export interface components {
                 max_bytes: number;
                 max_runtime_ms: number;
             };
-        } & (unknown & unknown & unknown & unknown & unknown & unknown & unknown);
+            plugin?: {
+                display_name: string;
+                version: components["schemas"]["StoredManifestSemver"];
+                /** @description For GitHub distribution, generated as <publisher_id>.<slug>; slug is 1–80 lowercase ASCII letters, digits and single separating hyphens. Hosts independently validate against the observed repository. */
+                plugin_id: string;
+            };
+        } & (unknown & unknown & unknown & unknown & unknown & unknown & unknown & unknown & unknown);
         StoredManifestLocale: string;
         StoredManifestSummary: string;
         StoredManifestDescription: string[];
@@ -4211,7 +4217,7 @@ export interface components {
         };
         StoredManifestLocalization: {
             locale: components["schemas"]["StoredManifestLocale"];
-            plugin_name: string;
+            app_name: string;
             publisher_name?: string;
             summary: components["schemas"]["StoredManifestSummary"];
             description: components["schemas"]["StoredManifestDescription"];
@@ -4292,29 +4298,29 @@ export interface components {
             /** Format: uri */
             entry_url: string;
         };
-        RepositoryIndexV1: {
+        RepositoryIndexV2: {
             /** @constant */
-            schema_version: "redevplugin.repository-index.v1";
-            targets: components["schemas"]["RepositoryIndexV1Target"][];
+            schema_version: "redevplugin.repository-index.v2";
+            targets: components["schemas"]["RepositoryIndexV2Target"][];
         };
-        RepositoryIndexV1Identifier: string;
-        RepositoryIndexV1RelativePath: string;
-        RepositoryIndexV1Template: string;
-        RepositoryIndexV1Release: {
+        RepositoryIndexV2Identifier: string;
+        RepositoryIndexV2RelativePath: string;
+        RepositoryIndexV2Template: string;
+        RepositoryIndexV2Release: {
             tag_template: string;
             package_asset_template: string;
         };
-        RepositoryIndexV1Plugin: {
-            path: components["schemas"]["RepositoryIndexV1RelativePath"];
-            manifest: components["schemas"]["RepositoryIndexV1RelativePath"] & unknown;
-            release: components["schemas"]["RepositoryIndexV1Release"];
+        RepositoryIndexV2App: {
+            path: components["schemas"]["RepositoryIndexV2RelativePath"];
+            manifest: components["schemas"]["RepositoryIndexV2RelativePath"] & unknown;
+            release: components["schemas"]["RepositoryIndexV2Release"];
             slug: string;
         };
-        RepositoryIndexV1Target: {
+        RepositoryIndexV2Target: {
             /** @constant */
             ecosystem: "redevplugin";
-            host: components["schemas"]["RepositoryIndexV1Identifier"];
-            plugins: components["schemas"]["RepositoryIndexV1Plugin"][];
+            host: components["schemas"]["RepositoryIndexV2Identifier"];
+            apps: components["schemas"]["RepositoryIndexV2App"][];
         };
         PresentationIconEvidenceV1: {
             /** @constant */
@@ -4717,13 +4723,13 @@ export interface components {
                 };
             };
         };
-        /** @description Validated plugin declarations from the repository index, sorted by plugin ID. */
-        ListRepositoryPluginsResponse: {
+        /** @description Validated app declarations from the repository index, sorted by app ID. */
+        ListRepositoryAppsResponse: {
             headers: {
                 [name: string]: unknown;
             };
             content: {
-                "application/json": components["schemas"]["ListRepositoryPluginsSuccessResponse"];
+                "application/json": components["schemas"]["ListRepositoryAppsSuccessResponse"];
             };
         };
     };
@@ -4950,9 +4956,9 @@ export interface components {
                 "application/json": components["schemas"]["StartInspectedInstallRequest"];
             };
         };
-        ListRepositoryPluginsRequest: {
+        ListRepositoryAppsRequest: {
             content: {
-                "application/json": components["schemas"]["ListRepositoryPluginsRequest"];
+                "application/json": components["schemas"]["ListRepositoryAppsRequest"];
             };
         };
     };
@@ -6257,16 +6263,16 @@ export interface operations {
             default: components["responses"]["MutationPlatformErrorResponse"];
         };
     };
-    listRepositoryPlugins: {
+    listRepositoryApps: {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        requestBody: components["requestBodies"]["ListRepositoryPluginsRequest"];
+        requestBody: components["requestBodies"]["ListRepositoryAppsRequest"];
         responses: {
-            200: components["responses"]["ListRepositoryPluginsResponse"];
+            200: components["responses"]["ListRepositoryAppsResponse"];
             default: components["responses"]["PlatformErrorResponse"];
         };
     };

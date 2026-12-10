@@ -1,6 +1,6 @@
 # Scoped Worker And Surface Authorization
 
-Plugins may require `authorization.scoped.v1` in manifest v9 to declare a
+Apps may require `authorization.scoped.v1` in manifest v10 to declare a
 Worker method's `permissions` as a subset of package permissions. An absent
 field retains the published package-wide ceiling. An explicit empty array
 grants no filesystem, network, or process permissions. Unknown, duplicate,

@@ -33,7 +33,8 @@ func TestSelectedFilesThroughBuiltRustWorker(t *testing.T) {
 		t.Fatal(err)
 	}
 	h, _, _ := newTestHostWithOptions(t, testHostOptions{filePicker: selectedPickerFixture{path: path}})
-	runtimePath := filepath.Join(root, "target/debug/redevplugin-runtime")
+	targetDir := hostRuntimeCargoTargetDir(root)
+	runtimePath := filepath.Join(targetDir, "debug/redevplugin-runtime")
 	if runtime.GOOS == "windows" {
 		runtimePath += ".exe"
 	}
@@ -71,7 +72,7 @@ func TestSelectedFilesThroughBuiltRustWorker(t *testing.T) {
 	raw, _ := json.Marshal(declaration)
 	writeFile(t, filepath.Join(dir, "manifest.json"), string(raw))
 	writeSurfaceFixture(t, dir, "Selected file worker")
-	wasm, err := os.ReadFile(filepath.Join(root, "target/wasm32-unknown-unknown/release/redevplugin_selected_file_test_worker.wasm"))
+	wasm, err := os.ReadFile(filepath.Join(targetDir, "wasm32-unknown-unknown/release/redevplugin_selected_file_test_worker.wasm"))
 	if err != nil {
 		t.Fatal(err)
 	}

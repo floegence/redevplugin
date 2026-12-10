@@ -97,7 +97,7 @@ func (h *Host) InspectPluginUpdate(ctx context.Context, req InspectPluginUpdateR
 	if err != nil {
 		return ExternalPackageInspection{}, err
 	}
-	return h.InspectExternalPackage(ctx, InspectExternalPackageRequest{Intent: ExternalPackageIntent{Action: "update", PluginInstanceID: current.PluginInstanceID, ExpectedManagementRevision: current.ManagementRevision}, Source: source, ExpectedPublisherID: current.PublisherID, ExpectedPluginID: current.PluginID, TransferID: req.TransferID})
+	return h.InspectExternalPackage(ctx, InspectExternalPackageRequest{Intent: ExternalPackageIntent{Action: "update", PluginInstanceID: current.PluginInstanceID, ExpectedManagementRevision: current.ManagementRevision}, Source: source, ExpectedPublisherID: current.PublisherID, ExpectedAppID: current.PluginID, TransferID: req.TransferID})
 }
 
 func installedUpdateSource(current registry.PluginRecord) (ExternalPackageSource, error) {
@@ -105,7 +105,7 @@ func installedUpdateSource(current registry.PluginRecord) (ExternalPackageSource
 	switch current.PackageSourceProvenance.Kind {
 	case registry.PackageSourceGitHubRepository:
 		source.URL = current.PackageSourceProvenance.RepositoryURL
-		source.PluginID = current.PluginID
+		source.AppID = current.PluginID
 		source.RepositoryID = current.PackageSourceProvenance.GitHubRepositoryID
 	case registry.PackageSourcePackageURL:
 		source.URL = current.PackageSourceProvenance.SourceURL
@@ -162,13 +162,13 @@ func validateAutomaticUpdate(current, next registry.PluginRecord) error {
 	return nil
 }
 
-type ListRepositoryPluginsRequest struct {
+type ListRepositoryAppsRequest struct {
 	URL  string `json:"url"`
 	Host string `json:"host,omitempty"`
 }
 
-func (h *Host) ListRepositoryPlugins(ctx context.Context, req ListRepositoryPluginsRequest) ([]repositoryindex.Plugin, error) {
-	if _, err := h.authorizeManagement(ctx, ManagementActionListRepositoryPlugins, authorizationCollectionTarget(ResourcePlugin)); err != nil {
+func (h *Host) ListRepositoryApps(ctx context.Context, req ListRepositoryAppsRequest) ([]repositoryindex.App, error) {
+	if _, err := h.authorizeManagement(ctx, ManagementActionListRepositoryApps, authorizationCollectionTarget(ResourcePlugin)); err != nil {
 		return nil, err
 	}
 	release, err := h.ensureOpen()
@@ -179,5 +179,5 @@ func (h *Host) ListRepositoryPlugins(ctx context.Context, req ListRepositoryPlug
 	if err = h.requireFeature(FeatureExternalPackage); err != nil {
 		return nil, err
 	}
-	return h.adapters.ExternalPackageGitHubResolver.ListPlugins(ctx, req.URL, req.Host)
+	return h.adapters.ExternalPackageGitHubResolver.ListApps(ctx, req.URL, req.Host)
 }

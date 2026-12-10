@@ -2,19 +2,19 @@ import { readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 
 const root = resolve(import.meta.dirname, "..");
-const schema = JSON.parse(await readFile(resolve(root, "spec/plugin/repository-index-v1.schema.json"), "utf8"));
+const schema = JSON.parse(await readFile(resolve(root, "spec/plugin/repository-index-v2.schema.json"), "utf8"));
 const identity = JSON.parse(await readFile(resolve(root, "spec/plugin/repository-identity.schema.json"), "utf8"));
-const sourceSchema = JSON.parse(await readFile(resolve(root, "spec/plugin/manifest-v9.schema.json"), "utf8"));
+const sourceSchema = JSON.parse(await readFile(resolve(root, "spec/plugin/manifest-v10.schema.json"), "utf8"));
 sourceSchema.$id = "https://schemas.redevplugin.dev/plugin-api/1/source-manifest.schema.json";
-sourceSchema.title = "ReDevPlugin author source manifest";
-sourceSchema.description = "Editable plugin source. Authors declare a repository-local slug; the platform compiles package identity before bindings, build and hashing. This document is not installable.";
-sourceSchema.properties.schema_version = { const: "redevplugin.source.v1" };
+sourceSchema.title = "ReDevPlugin author source manifest v2";
+sourceSchema.description = "Editable app source. Authors declare a repository-local slug; the platform compiles package identity before bindings, build and hashing. This document is not installable.";
+sourceSchema.properties.schema_version = { const: "redevplugin.source.v2" };
 sourceSchema.required = sourceSchema.required.filter((name) => name !== "publisher");
 sourceSchema.properties.publisher.required = [];
 delete sourceSchema.properties.publisher.properties.publisher_id;
-sourceSchema.properties.plugin.required = sourceSchema.properties.plugin.required.map((name) => name === "plugin_id" ? "slug" : name);
-delete sourceSchema.properties.plugin.properties.plugin_id;
-sourceSchema.properties.plugin.properties.slug = { type: "string", minLength: 1, maxLength: 80, pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$" };
+sourceSchema.properties.app.required = sourceSchema.properties.app.required.map((name) => name === "app_id" ? "slug" : name);
+delete sourceSchema.properties.app.properties.app_id;
+sourceSchema.properties.app.properties.slug = { type: "string", minLength: 1, maxLength: 80, pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$" };
 const sourceSchemaPath = resolve(root, "spec/plugin/source-manifest.schema.json");
 const sourceJSON = JSON.stringify(sourceSchema, null, 2) + "\n";
 if (process.argv.includes("--check")) {

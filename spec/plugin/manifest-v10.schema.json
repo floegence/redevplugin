@@ -1,13 +1,13 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://schemas.redevplugin.dev/plugin-api/1/manifest-v9.schema.json",
-  "title": "ReDevPlugin manifest v9",
+  "$id": "https://schemas.redevplugin.dev/plugin-api/1/manifest-v10.schema.json",
+  "title": "ReDevPlugin manifest v10",
   "type": "object",
   "additionalProperties": false,
   "required": [
     "schema_version",
     "publisher",
-    "plugin",
+    "app",
     "api",
     "permissions",
     "presentation",
@@ -17,7 +17,7 @@
   ],
   "properties": {
     "schema_version": {
-      "const": "redevplugin.manifest.v9"
+      "const": "redevplugin.manifest.v10"
     },
     "publisher": {
       "type": "object",
@@ -39,16 +39,16 @@
         }
       }
     },
-    "plugin": {
+    "app": {
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "plugin_id",
+        "app_id",
         "display_name",
         "version"
       ],
       "properties": {
-        "plugin_id": {
+        "app_id": {
           "type": "string",
           "minLength": 1,
           "maxLength": 255,
@@ -1548,7 +1548,7 @@
       "additionalProperties": false,
       "required": [
         "locale",
-        "plugin_name",
+        "app_name",
         "summary",
         "description",
         "highlights",
@@ -1560,7 +1560,7 @@
         "locale": {
           "$ref": "#/$defs/locale"
         },
-        "plugin_name": {
+        "app_name": {
           "type": "string",
           "minLength": 1,
           "maxLength": 128

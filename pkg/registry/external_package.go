@@ -224,7 +224,7 @@ func validatePersistedPluginSecurityFacts(record PluginRecord) error {
 	for index, version := range record.VersionHistory {
 		carrier := PluginRecord{
 			OwnerEnvHash: record.OwnerEnvHash, PluginInstanceID: record.PluginInstanceID,
-			PublisherID: version.Manifest.Publisher.PublisherID, PluginID: version.Manifest.PluginID(), Version: version.Version,
+			PublisherID: version.Manifest.Publisher.PublisherID, PluginID: version.Manifest.AppID(), Version: version.Version,
 			ActiveFingerprint: version.ActiveFingerprint,
 			PackageHash:       version.PackageHash, ManifestHash: version.ManifestHash, EntriesHash: version.EntriesHash,
 			ExecutionApproval: version.ExecutionApproval, UpdateEligibility: version.UpdateEligibility,

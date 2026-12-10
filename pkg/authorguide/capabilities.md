@@ -1,7 +1,7 @@
 # Capability authoring
 
 Start with the generated project's README, source manifest and
-`redevplugin.project.json`. The manifest describes what the plugin requests;
+`redevplugin.project.json`. The manifest describes what the App requests;
 the project file identifies the build commands, generated bindings and output.
 Use the matching published SDK and the types installed in the project for call
 signatures. Private resources, reviewed connections, Worker methods and host
@@ -38,7 +38,7 @@ product menu path. Query failures are unknown state, not empty grants.
 For installation, the trusted Host review may offer explicit consent to the
 verified `grantable_permissions`. The platform commits the selected grants with
 the exact inspected package; installation without that consent grants nothing.
-Do not create a second plugin-owned "enable capability" permission switch or
+Do not create a second App-owned "enable capability" permission switch or
 instruct users to install first and search settings for essential access. Keep
 application configuration (model choice, object/profile setup and preferences)
 separate from Host permission consent. Already installed missing access uses
@@ -48,7 +48,7 @@ the Host's exact-instance review. Preview grants never transfer to installation.
 
 Declare `authorization.scoped.v1` in `api.required_features` to give each surface
 an explicit `required_methods` list. These are startup dependencies, not callable
-method declarations. Omission keeps aggregate plugin authorization: a missing
+method declarations. Omission keeps aggregate App authorization: a missing
 grant for any declared method can prevent the entire interface from opening.
 
 A surface that renders its local content and setup controls independently may
@@ -62,7 +62,7 @@ Hosts read `getPluginSurfaceActionState(record, surfaceId)` from the current
 catalog. `permission_required` includes `missing_permissions` for that surface's
 startup requirements. A policy restriction takes precedence over missing grants.
 Present review for the exact instance, then refresh the authoritative catalog
-before opening a fresh surface. Do not request every plugin permission, treat
+before opening a fresh surface. Do not request every App permission, treat
 unknown read failures as permission requests, or replay business operations.
 
 Build/package checks, install eligibility, preview admission and business

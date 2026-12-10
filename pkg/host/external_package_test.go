@@ -852,7 +852,7 @@ func newReleaseInstallCapabilityFixture(t *testing.T) (pluginpkg.Package, capabi
 	return pkg, known
 }
 
-func (externalPackageTestGitHubResolver) ListPlugins(context.Context, string, string) ([]repositoryindex.Plugin, error) {
+func (externalPackageTestGitHubResolver) ListApps(context.Context, string, string) ([]repositoryindex.App, error) {
 	return nil, errors.New("unexpected repository listing")
 }
 

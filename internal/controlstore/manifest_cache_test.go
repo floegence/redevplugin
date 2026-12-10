@@ -189,7 +189,7 @@ func TestManifestCacheDoesNotCacheAuthorizationState(t *testing.T) {
 	// A changed valid manifest must be decoded from its own bytes; it cannot
 	// return the old cached identity. Invalid surrounding evidence fails closed.
 	third, err := store.decodeRegistryPluginRecord(damaged)
-	if err == nil && third.Manifest.Plugin.PluginID == first.Manifest.Plugin.PluginID {
+	if err == nil && third.Manifest.App.AppID == first.Manifest.App.AppID {
 		t.Fatal("changed bytes returned cached plugin identity")
 	}
 }

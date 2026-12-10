@@ -956,7 +956,7 @@
     "additionalProperties": false,
     "required": [
       "publisher_id",
-      "plugin_id",
+      "app_id",
       "version",
       "package_sha256",
       "entries_sha256",
@@ -971,7 +971,7 @@
         "type": "string",
         "minLength": 1
       },
-      "plugin_id": {
+      "app_id": {
         "type": "string",
         "minLength": 1
       },
@@ -1019,7 +1019,7 @@
     "additionalProperties": false,
     "properties": {
       "category": {
-        "ref": "PluginCategory"
+        "ref": "AppCategory"
       },
       "default_locale": {
         "type": "string",
@@ -1039,7 +1039,7 @@
       }
     }
   },
-  "PluginCategory": {
+  "AppCategory": {
     "type": "string",
     "enum": [
       "development",
@@ -1075,7 +1075,7 @@
     "type": "object",
     "required": [
       "locale",
-      "plugin_name",
+      "app_name",
       "summary",
       "description",
       "highlights",
@@ -1090,7 +1090,7 @@
         "minLength": 2,
         "maxLength": 255
       },
-      "plugin_name": {
+      "app_name": {
         "type": "string",
         "minLength": 1,
         "maxLength": 128

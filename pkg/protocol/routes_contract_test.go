@@ -706,7 +706,7 @@ func readOpenAPIRoutes(path string) ([]routeFixture, error) {
 
 func typeScriptSDKRouteBindings() []typeScriptSDKRouteBinding {
 	return []typeScriptSDKRouteBinding{
-		{routeFixture: routeFixture{Method: "POST", Path: "/_redevplugin/api/plugins/repository/plugins/query"}, Owner: "listRepositoryPlugins", Snippets: []string{"listRepositoryPlugins(", "/_redevplugin/api/plugins/repository/plugins/query"}},
+		{routeFixture: routeFixture{Method: "POST", Path: "/_redevplugin/api/apps/repository/query"}, Owner: "listRepositoryApps", Snippets: []string{"listRepositoryApps(", "/_redevplugin/api/apps/repository/query"}},
 		{routeFixture: routeFixture{Method: "POST", Path: "/_redevplugin/api/plugins/updates/preferences"}, Owner: "setAutomaticUpdates", Snippets: []string{"setAutomaticUpdates(", "/_redevplugin/api/plugins/updates/preferences"}},
 		{routeFixture: routeFixture{Method: "POST", Path: "/_redevplugin/api/plugins/updates/inspect"}, Owner: "inspectPluginUpdate", Snippets: []string{"inspectPluginUpdate(", "/_redevplugin/api/plugins/updates/inspect"}},
 		{routeFixture: routeFixture{Method: "POST", Path: "/_redevplugin/api/plugins/external-packages/install-operations"}, Owner: "PluginPlatformClient.startInspectedInstall", Snippets: []string{"startInspectedInstall(request: PluginStartInspectedInstallRequest", `"POST", "/_redevplugin/api/plugins/external-packages/install-operations"`}},
@@ -1025,7 +1025,7 @@ func routesWithoutTypeScriptSDKBindings() []routeWithoutTypeScriptSDKBinding {
 
 func requiredJSONRequestBodyRoutes() []routeFixture {
 	return []routeFixture{
-		{Method: "POST", Path: "/_redevplugin/api/plugins/repository/plugins/query"},
+		{Method: "POST", Path: "/_redevplugin/api/apps/repository/query"},
 		{Method: "POST", Path: "/_redevplugin/api/plugins/updates/preferences"},
 		{Method: "POST", Path: "/_redevplugin/api/plugins/updates/inspect"},
 		{Method: "POST", Path: "/_redevplugin/api/plugins/external-packages/inspect"},

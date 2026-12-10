@@ -96,7 +96,7 @@ func TestInspectedInstallReconcilesOnlyExactCommitEvidence(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	op, _, err := h.controlStore.Executions().StartInspectedInstall(ctx, owner, controlstore.InspectedInstall{RequestID: "crash-after-commit", InspectionID: inspection.InspectionID, PackageSHA256: inspection.InspectedHashes.PackageSHA256, PluginID: inspection.PluginID, Version: inspection.Version, Execution: execution.Execution{PluginInstanceID: inspection.Intent.PluginInstanceID, Kind: execution.KindOperation}})
+	op, _, err := h.controlStore.Executions().StartInspectedInstall(ctx, owner, controlstore.InspectedInstall{RequestID: "crash-after-commit", InspectionID: inspection.InspectionID, PackageSHA256: inspection.InspectedHashes.PackageSHA256, PluginID: inspection.AppID, Version: inspection.Version, Execution: execution.Execution{PluginInstanceID: inspection.Intent.PluginInstanceID, Kind: execution.KindOperation}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -141,7 +141,7 @@ func TestInspectedInstallReceiptSurvivesHostRestart(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	op, _, err := h.controlStore.Executions().StartInspectedInstall(ctx, executionOwner(session), controlstore.InspectedInstall{RequestID: "restart", InspectionID: inspection.InspectionID, PackageSHA256: inspection.InspectedHashes.PackageSHA256, PluginID: inspection.PluginID, Version: inspection.Version, Execution: execution.Execution{PluginInstanceID: inspection.Intent.PluginInstanceID, Kind: execution.KindOperation}})
+	op, _, err := h.controlStore.Executions().StartInspectedInstall(ctx, executionOwner(session), controlstore.InspectedInstall{RequestID: "restart", InspectionID: inspection.InspectionID, PackageSHA256: inspection.InspectedHashes.PackageSHA256, PluginID: inspection.AppID, Version: inspection.Version, Execution: execution.Execution{PluginInstanceID: inspection.Intent.PluginInstanceID, Kind: execution.KindOperation}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -232,7 +232,7 @@ func TestInspectedInstallListRecoversUninstalledIdentityAfterRestart(t *testing.
 		t.Fatalf("first page: %+v %v", page, err)
 	}
 	for i, op := range page.Operations {
-		if op.RequestID != fmt.Sprintf("request-%d", i) || op.PluginID != fmt.Sprintf("example.plugin%d", i) || op.Execution.PluginInstanceID != fmt.Sprintf("instance-%d", i) || op.MutationOutcome != mutation.OutcomeUnknown || op.Execution.Status != execution.StatusFailed {
+		if op.RequestID != fmt.Sprintf("request-%d", i) || op.AppID != fmt.Sprintf("example.plugin%d", i) || op.Execution.PluginInstanceID != fmt.Sprintf("instance-%d", i) || op.MutationOutcome != mutation.OutcomeUnknown || op.Execution.Status != execution.StatusFailed {
 			t.Fatalf("lost recovery identity: %+v", op)
 		}
 	}
@@ -241,7 +241,7 @@ func TestInspectedInstallListRecoversUninstalledIdentityAfterRestart(t *testing.
 		t.Fatalf("last page: %+v %v", last, err)
 	}
 	filtered, err := reopened.ListInspectedInstalls(ctx, ListInspectedInstallsRequest{PluginInstanceID: "instance-1"})
-	if err != nil || len(filtered.Operations) != 1 || filtered.Operations[0].PluginID != "example.plugin1" {
+	if err != nil || len(filtered.Operations) != 1 || filtered.Operations[0].AppID != "example.plugin1" {
 		t.Fatalf("filtered page: %+v %v", filtered, err)
 	}
 	session.OwnerUserHash = "different-user"

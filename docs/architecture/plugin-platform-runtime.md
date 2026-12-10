@@ -366,7 +366,7 @@ resource policy, storage lifetimes, navigation limits, and the acceptance suite.
 Machine-readable contracts are first-class platform artifacts:
 
 - `spec/openapi/plugin-platform.yaml`;
-- `spec/plugin/manifest-v9.schema.json`;
+- `spec/plugin/manifest-v10.schema.json`;
 - `spec/plugin/plugin-api.json`;
 - `spec/plugin/wasm-abi.json`;
 - `spec/plugin/worker-invocation.schema.json`;
@@ -638,7 +638,7 @@ Schemas 1–3 bind proven same-shape history in the existing schema-4 transactio
 Schemas 4–5 read the retained identity without rewriting the schema. Validation
 precedes writes; interrupted migration rolls back. No host-owned state is migrated.
 The generated `stored-manifest.schema.json` describes read-only inventory only.
-New package admission exclusively uses `manifest-v9.schema.json`. HTTP inventory
+New package admission exclusively uses `manifest-v10.schema.json`. HTTP inventory
 omits absent historical Web metadata instead of inventing it. Hosts consume the
 generated types and action state without parsing historical package archives.
 

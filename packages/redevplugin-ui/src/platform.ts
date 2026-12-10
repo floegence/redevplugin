@@ -340,8 +340,8 @@ export class PluginPlatformClient {
     );
     return inspection;
   }
-  listRepositoryPlugins(request: PlatformSchemas["ListRepositoryPluginsRequest"], options: PluginRequestOptions = {}): Promise<PlatformSchemas["RepositoryPlugin"][]> {
-    return this.#requestQuery("/_redevplugin/api/plugins/repository/plugins/query", request, options);
+  listRepositoryApps(request: PlatformSchemas["ListRepositoryAppsRequest"], options: PluginRequestOptions = {}): Promise<PlatformSchemas["RepositoryApp"][]> {
+    return this.#requestQuery("/_redevplugin/api/apps/repository/query", request, options);
   }
   setAutomaticUpdates(request: PlatformSchemas["SetAutomaticUpdatesRequest"], options: PluginRequestOptions = {}): Promise<PluginRecord> {
     // A preference write cannot change execution authority. Unknown persistence

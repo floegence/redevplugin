@@ -405,9 +405,9 @@ func putPluginDataCatalogRecord(t *testing.T, store *Store, ctx context.Context,
 func freshPluginDataCatalogInstall(t *testing.T, ownerEnvHash, instanceID string) (registry.PluginRecord, plugindata.Binding, plugindata.Shape) {
 	t.Helper()
 	manifestJSON := `{
-  "schema_version": "redevplugin.manifest.v9",
+  "schema_version": "redevplugin.manifest.v10",
   "publisher": {"publisher_id": "example", "display_name": "Example"},
-  "plugin": {"plugin_id": "com.example.atomic", "display_name": "Atomic", "version": "1.0.0"},
+  "app": {"app_id": "com.example.atomic", "display_name": "Atomic", "version": "1.0.0"},
   "api": {"major": 1, "required_features": [], "optional_features": []},
   "permissions": [],
   "presentation": {"locales": {"default": "en-US"}},

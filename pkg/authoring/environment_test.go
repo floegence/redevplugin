@@ -210,8 +210,8 @@ func TestEnvironmentSelectsImmutableHistoryAndRecoversPinnedRevision(t *testing.
 			if err := json.Unmarshal(raw, &document); err != nil {
 				t.Fatal(err)
 			}
-			plugin := document["plugin"].(map[string]any)
-			plugin["version"], plugin["display_name"] = version, title
+			app := document["app"].(map[string]any)
+			app["version"], app["display_name"] = version, title
 			raw, _ = json.Marshal(document)
 			if err := os.WriteFile(path, raw, 0600); err != nil {
 				t.Fatal(err)

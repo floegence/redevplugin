@@ -93,9 +93,8 @@ EOF
     assert.match(encodedFlags, /--remap-path-prefix=.*=\/cargo/);
     const buildEnvironment = await readFile(environmentCapture, "utf8");
     assert.doesNotMatch(buildEnvironment, /ambient-rustflags|ambient-rustc|ambient-wrapper|nightly/);
-    assert.doesNotMatch(buildEnvironment, /ambient-cargo-home/);
     assert.match(buildEnvironment, /^RUSTUP_TOOLCHAIN=1\.88\.0$/m);
-    assert.match(buildEnvironment, /^CARGO_HOME=.*canonical-cargo-home$/m);
+    assert.equal(buildEnvironment.match(/^CARGO_HOME=(.*)$/m)?.[1], resolve(root, "ambient-cargo-home"));
     const actualTargetDir = await readFile(targetCapture, "utf8");
     assert.notEqual(actualTargetDir, cargoTargetDir);
     assert.notEqual(actualTargetDir, resolve(root, "target"));
@@ -129,6 +128,8 @@ test("canonical Docker builds are offline and use read-only prepared inputs", as
   assert.match(source, /"--network", "none"/);
   assert.match(source, /hostWasmTarget.*readonly/);
   assert.match(source, /hostCargoRegistry.*readonly/);
+  assert.match(source, /export CARGO_TARGET_DIR=\/out\/cargo-target/);
+  assert.doesNotMatch(source, /CARGO_TARGET_DIR=\/tmp/);
   assert.match(source, /cargo build --offline --locked/);
   assert.doesNotMatch(source, /rustup target add/);
 });

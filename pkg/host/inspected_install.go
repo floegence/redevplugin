@@ -32,7 +32,7 @@ type InspectedInstallOperation struct {
 	RequestID           string              `json:"request_id"`
 	InspectionID        string              `json:"inspection_id"`
 	PackageSHA256       string              `json:"package_sha256"`
-	PluginID            string              `json:"plugin_id"`
+	AppID               string              `json:"app_id"`
 	Version             string              `json:"version"`
 	MutationOutcome     mutation.Outcome    `json:"mutation_outcome"`
 }
@@ -76,7 +76,7 @@ func (h *Host) ListInspectedInstalls(ctx context.Context, req ListInspectedInsta
 }
 
 func inspectedInstallProjection(op controlstore.InspectedInstall) InspectedInstallOperation {
-	return InspectedInstallOperation{ApprovedPermissions: slices.Clone(op.ApprovedPermissions), Execution: op.Execution, RequestID: op.RequestID, InspectionID: op.InspectionID, PackageSHA256: op.PackageSHA256, PluginID: op.PluginID, Version: op.Version, MutationOutcome: op.Outcome}
+	return InspectedInstallOperation{ApprovedPermissions: slices.Clone(op.ApprovedPermissions), Execution: op.Execution, RequestID: op.RequestID, InspectionID: op.InspectionID, PackageSHA256: op.PackageSHA256, AppID: op.PluginID, Version: op.Version, MutationOutcome: op.Outcome}
 }
 
 // StartInspectedInstall accepts the exact reviewed bytes once. A repeated request

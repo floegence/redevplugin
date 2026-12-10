@@ -269,7 +269,7 @@ func TestSelectedFilesDiscoveryRequiresConfiguredModule(t *testing.T) {
 
 func TestInstallPreflightReportsEveryMissingManifestFeatureBeforeSideEffects(t *testing.T) {
 	h, assets := newModulePreflightTestHost(t)
-	pkg := readTestPackage(t, buildV9IOPermissionFixturePackage(t))
+	pkg := readTestPackage(t, buildAppIOPermissionFixturePackage(t))
 	pkg.Manifest.CapabilityBindings = []manifest.CapabilityBinding{{Contract: capabilitycontract.Pin{ContractID: "test"}}}
 	pkg.Manifest.Methods = append(pkg.Manifest.Methods, manifest.MethodSpec{Route: manifest.MethodRouteSpec{Kind: manifest.MethodRouteCoreAction}})
 	pkg.Manifest.Settings = &manifest.SettingsSpec{Fields: []manifest.SettingFieldSpec{{Type: "secret", SecretRef: "token"}}}
@@ -284,7 +284,7 @@ func TestLocalInstallPreflightRejectsMissingConnectivityBeforeSideEffects(t *tes
 	h, assets := newModulePreflightTestHost(t)
 	disableModuleFeatures(h, FeatureConnectivity)
 
-	_, err := ImportLocalPackageBytes(hostTestContext(), h, nextTestPluginInstanceID(t), buildV9IOPermissionFixturePackage(t))
+	_, err := ImportLocalPackageBytes(hostTestContext(), h, nextTestPluginInstanceID(t), buildAppIOPermissionFixturePackage(t))
 	assertMissingFeatures(t, err, FeatureConnectivity)
 	assertModulePreflightHasNoWrites(t, h, assets, 0)
 }
@@ -318,7 +318,7 @@ func TestDowngradePreflightRejectsMissingConnectivityBeforeRegistryMutation(t *t
 	networkPackage := readTestPackage(t, buildNetworkFixturePackage(t))
 	historic := installed
 	historic.Version = "0.9.0"
-	historic.Manifest.Plugin.Version = historic.Version
+	historic.Manifest.App.Version = historic.Version
 	historic.Manifest.NetworkAccess = networkPackage.Manifest.NetworkAccess
 	canonicalManifest, err := manifest.MarshalCanonical(historic.Manifest)
 	if err != nil {

@@ -1,5 +1,5 @@
 // Package authorcandidate defines the host-neutral handoff contract between
-// an authoring workspace and the plugin lifecycle.
+// an authoring workspace and the App lifecycle.
 //
 // Deprecated: use pkg/authoring immutable artifacts and Host inspected installs.
 // This legacy validator is retained for source compatibility only; it does not
@@ -39,7 +39,7 @@ type AuthorCandidateRef struct {
 // may add presentation fields around it, but must preserve this exact binding.
 type AuthorCandidateInspection struct {
 	Candidate AuthorCandidateRef `json:"candidate"`
-	PluginID  string             `json:"plugin_id"`
+	AppID     string             `json:"app_id"`
 	Version   string             `json:"version"`
 	PreviewID string             `json:"preview_id,omitempty"`
 }

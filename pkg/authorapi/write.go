@@ -40,7 +40,7 @@ func WriteIdentity(input, output string, check bool, identity pluginidentity.Ide
 	if err != nil {
 		return err
 	}
-	if identity.PluginID != "" || identity.PublisherID != "" {
+	if identity.AppID != "" || identity.PublisherID != "" {
 		_, raw, err = manifest.CompileSource(raw, identity)
 		if err != nil {
 			return err

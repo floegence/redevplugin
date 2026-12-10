@@ -2,10 +2,10 @@ package manifest
 
 import "encoding/json"
 
-// PluginCategory is author-owned discovery metadata, never execution authority.
-type PluginCategory string
+// AppCategory is author-owned discovery metadata, never execution authority.
+type AppCategory string
 
-func (category PluginCategory) Valid() bool {
+func (category AppCategory) Valid() bool {
 	switch category {
 	case "development", "infrastructure", "utilities", "data", "collaboration", "productivity", "games", "lifestyle", "health", "education", "finance", "media", "other":
 		return true
@@ -16,18 +16,18 @@ func (category PluginCategory) Valid() bool {
 
 // Effective assigns uncategorized packages to other without rewriting package bytes
 // or their presentation digest. Explicit values must pass manifest validation.
-func (category PluginCategory) Effective() PluginCategory {
+func (category AppCategory) Effective() AppCategory {
 	if category == "" {
 		return "other"
 	}
 	return category
 }
 
-func (category *PluginCategory) UnmarshalJSON(raw []byte) error {
+func (category *AppCategory) UnmarshalJSON(raw []byte) error {
 	var value string
-	if err := json.Unmarshal(raw, &value); err != nil || !PluginCategory(value).Valid() {
-		return ValidationError{Field: "presentation.category", Message: "must be a predefined plugin category"}
+	if err := json.Unmarshal(raw, &value); err != nil || !AppCategory(value).Valid() {
+		return ValidationError{Field: "presentation.category", Message: "must be a predefined app category"}
 	}
-	*category = PluginCategory(value)
+	*category = AppCategory(value)
 	return nil
 }

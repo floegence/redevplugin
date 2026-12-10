@@ -1,11 +1,11 @@
 {
-  "schema_version": "redevplugin.manifest.v9",
+  "schema_version": "redevplugin.manifest.v10",
   "publisher": {
     "publisher_id": "example.generated",
     "display_name": "Example Generated"
   },
-  "plugin": {
-    "plugin_id": "com.example.generated.method_contract",
+  "app": {
+    "app_id": "com.example.generated.method_contract",
     "display_name": "Method Contract Generated Fixture",
     "version": "1.0.0"
   },

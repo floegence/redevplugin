@@ -1,11 +1,11 @@
 {
-  "schema_version": "redevplugin.manifest.v9",
+  "schema_version": "redevplugin.manifest.v10",
   "publisher": {
     "publisher_id": "dev.redevplugin.examples",
     "display_name": "ReDevPlugin Examples"
   },
-  "plugin": {
-    "plugin_id": "dev.redevplugin.examples.weather",
+  "app": {
+    "app_id": "dev.redevplugin.examples.weather",
     "display_name": "Weather",
     "version": "1.0.0"
   },

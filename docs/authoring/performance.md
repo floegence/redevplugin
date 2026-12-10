@@ -1,11 +1,11 @@
-# Bounded responsive plugin work
+# Bounded responsive App work
 
 Use ordinary browser bundles for local rendering and interaction. Keep state
 updates local to the changed controls and use browser Workers for CPU work that
 would block input. Package scripts, CSS, fonts and Worker assets; normal Surface
 CSP, dedicated origins and network confinement still apply.
 
-A pure Web Surface does not start a plugin Worker or use Worker IPC. Opening it
+A pure Web Surface does not start an App Worker or use Worker IPC. Opening it
 still requires platform requests for authorization, assets and the isolated
 Surface handshake. An open Surface also renews its authority; these control
 requests continue even when the application makes no business calls. Declared
@@ -66,7 +66,7 @@ Host-approved job. Never assume a resource error makes a write safe to retry.
 
 Use the existing process.local.v1 capability for explicitly authorized tools
 already installed in the environment. Check dependencies and permissions before
-starting. Native binaries, dynamic libraries and install hooks inside a plugin
+starting. Native binaries, dynamic libraries and install hooks inside an App
 package remain outside the backend contract.
 
 Qualification uses the canonical workload Worker, public Host-owned control,

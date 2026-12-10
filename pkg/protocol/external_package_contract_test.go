@@ -100,7 +100,7 @@ func TestExternalPackageRequestsExposeOnlyCallerControlledInputs(t *testing.T) {
 		schema     string
 		properties []string
 	}{
-		{schema: "InspectExternalPackageRequest", properties: []string{"expected_archive_sha256", "expected_contract_set_sha256", "expected_package_sha256", "expected_plugin_id", "expected_publisher_id", "expected_security_summary_sha256", "expected_version", "intent", "source", "transfer_id"}},
+		{schema: "InspectExternalPackageRequest", properties: []string{"expected_app_id", "expected_archive_sha256", "expected_contract_set_sha256", "expected_package_sha256", "expected_publisher_id", "expected_security_summary_sha256", "expected_version", "intent", "source", "transfer_id"}},
 		{schema: "PackageTransferRequest", properties: []string{"transfer_id"}},
 		{schema: "InspectPluginUpdateRequest", properties: []string{"expected_management_revision", "plugin_instance_id", "transfer_id"}},
 		{schema: "StartInspectedInstallRequest", properties: []string{"approved_permissions", "automatic", "expected_package_sha256", "inspection_id", "request_id"}},
@@ -115,7 +115,7 @@ func TestExternalPackageRequestsExposeOnlyCallerControlledInputs(t *testing.T) {
 			t.Fatalf("OpenAPI schema %s properties = %#v, want %#v", tt.schema, properties, tt.properties)
 		}
 		for _, forbidden := range []string{
-			"trust_state", "signature_assessment", "package_sha256", "publisher_id", "plugin_id", "version",
+			"trust_state", "signature_assessment", "package_sha256", "publisher_id", "app_id", "version",
 			"execution_approval", "approval", "source_provenance", "update_eligibility",
 		} {
 			if strings.Contains(block, "        "+forbidden+":") {

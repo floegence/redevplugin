@@ -2,8 +2,8 @@
 
 export const repositoryIndexJSONSchema = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://schemas.redevplugin.dev/plugin-api/1/repository-index-v1.schema.json",
-  "title": "ReDevPlugin repository index v1",
+  "$id": "https://schemas.redevplugin.dev/plugin-api/1/repository-index-v2.schema.json",
+  "title": "ReDevPlugin repository index v2",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -16,7 +16,7 @@ export const repositoryIndexJSONSchema = {
       "format": "uri-reference"
     },
     "schema_version": {
-      "const": "redevplugin.repository-index.v1"
+      "const": "redevplugin.repository-index.v2"
     },
     "targets": {
       "type": "array",
@@ -68,7 +68,7 @@ export const repositoryIndexJSONSchema = {
         }
       }
     },
-    "plugin": {
+    "app": {
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -110,7 +110,7 @@ export const repositoryIndexJSONSchema = {
       "required": [
         "ecosystem",
         "host",
-        "plugins"
+        "apps"
       ],
       "properties": {
         "ecosystem": {
@@ -119,13 +119,13 @@ export const repositoryIndexJSONSchema = {
         "host": {
           "$ref": "#/$defs/identifier"
         },
-        "plugins": {
+        "apps": {
           "type": "array",
           "minItems": 1,
           "maxItems": 256,
           "uniqueItems": true,
           "items": {
-            "$ref": "#/$defs/plugin"
+            "$ref": "#/$defs/app"
           }
         }
       }
@@ -136,15 +136,15 @@ export const repositoryIndexJSONSchema = {
 export const repositoryIdentityJSONSchema = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://schemas.redevplugin.dev/plugin-api/1/repository-identity.schema.json",
-  "title": "Repository-derived plugin identity",
-  "description": "For GitHub distribution the platform generates github.repo.<repository_id> and github.repo.<repository_id>.<slug>. Repository ID is independently resolved from GitHub, never accepted as author evidence. Local or uploaded declarations do not prove repository ownership. Cross-field equality must additionally be enforced by validateGitHubPluginIdentity/ValidateGitHub.",
+  "title": "Repository-derived app identity",
+  "description": "For GitHub distribution the platform generates github.repo.<repository_id> and github.repo.<repository_id>.<slug>. Repository ID is independently resolved from GitHub, never accepted as author evidence. Local or uploaded declarations do not prove repository ownership. Cross-field equality must additionally be enforced by ValidateGitHub.",
   "type": "object",
   "additionalProperties": false,
   "required": [
     "repository_id",
     "slug",
     "publisher_id",
-    "plugin_id"
+    "app_id"
   ],
   "properties": {
     "repository_id": {
@@ -161,7 +161,7 @@ export const repositoryIdentityJSONSchema = {
       "type": "string",
       "pattern": "^github\\.repo\\.[1-9][0-9]{0,15}$"
     },
-    "plugin_id": {
+    "app_id": {
       "type": "string",
       "maxLength": 109,
       "pattern": "^github\\.repo\\.[1-9][0-9]{0,15}\\.[a-z0-9]+(?:-[a-z0-9]+)*$"
@@ -172,12 +172,12 @@ export const repositoryIdentityJSONSchema = {
 export const sourceManifestJSONSchema = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://schemas.redevplugin.dev/plugin-api/1/source-manifest.schema.json",
-  "title": "ReDevPlugin author source manifest",
+  "title": "ReDevPlugin author source manifest v2",
   "type": "object",
   "additionalProperties": false,
   "required": [
     "schema_version",
-    "plugin",
+    "app",
     "api",
     "permissions",
     "presentation",
@@ -187,7 +187,7 @@ export const sourceManifestJSONSchema = {
   ],
   "properties": {
     "schema_version": {
-      "const": "redevplugin.source.v1"
+      "const": "redevplugin.source.v2"
     },
     "publisher": {
       "type": "object",
@@ -201,7 +201,7 @@ export const sourceManifestJSONSchema = {
         }
       }
     },
-    "plugin": {
+    "app": {
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -1710,7 +1710,7 @@ export const sourceManifestJSONSchema = {
       "additionalProperties": false,
       "required": [
         "locale",
-        "plugin_name",
+        "app_name",
         "summary",
         "description",
         "highlights",
@@ -1722,7 +1722,7 @@ export const sourceManifestJSONSchema = {
         "locale": {
           "$ref": "#/$defs/locale"
         },
-        "plugin_name": {
+        "app_name": {
           "type": "string",
           "minLength": 1,
           "maxLength": 128
@@ -2456,5 +2456,5 @@ export const sourceManifestJSONSchema = {
       }
     }
   ],
-  "description": "Editable plugin source. Authors declare a repository-local slug; the platform compiles package identity before bindings, build and hashing. This document is not installable."
+  "description": "Editable app source. Authors declare a repository-local slug; the platform compiles package identity before bindings, build and hashing. This document is not installable."
 } as const;

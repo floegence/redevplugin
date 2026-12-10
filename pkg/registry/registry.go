@@ -180,7 +180,7 @@ func PreparePluginPut(ownerEnvHash string, record PluginRecord, existing *Plugin
 	if err := ValidateEnableState(record.EnableState); err != nil {
 		return PluginRecord{}, err
 	}
-	if record.Manifest.PluginID() != "" {
+	if record.Manifest.AppID() != "" {
 		if validateErr := manifest.Validate(record.Manifest); validateErr != nil {
 			return PluginRecord{}, validateErr
 		}

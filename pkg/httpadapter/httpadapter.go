@@ -879,9 +879,9 @@ func (e *jsonLimitError) status() int {
 }
 
 var routes = []routeSpec{
-	queryRoute("/_redevplugin/api/plugins/repository/plugins/query", host.ManagementActionListRepositoryPlugins, func(h *Handler) http.HandlerFunc { return h.handleListRepositoryPlugins }),
-	queryRoute("/_redevplugin/api/plugins/external-packages/preview/query", host.ManagementActionListRepositoryPlugins, func(h *Handler) http.HandlerFunc { return h.handlePreviewExternalPackage }),
-	queryRoute("/_redevplugin/api/plugins/external-packages/transfer/query", host.ManagementActionListRepositoryPlugins, func(h *Handler) http.HandlerFunc { return h.handlePackageTransfer(false) }),
+	queryRoute("/_redevplugin/api/apps/repository/query", host.ManagementActionListRepositoryApps, func(h *Handler) http.HandlerFunc { return h.handleListRepositoryApps }),
+	queryRoute("/_redevplugin/api/plugins/external-packages/preview/query", host.ManagementActionListRepositoryApps, func(h *Handler) http.HandlerFunc { return h.handlePreviewExternalPackage }),
+	queryRoute("/_redevplugin/api/plugins/external-packages/transfer/query", host.ManagementActionListRepositoryApps, func(h *Handler) http.HandlerFunc { return h.handlePackageTransfer(false) }),
 	mutationRoute(http.MethodPost, "/_redevplugin/api/plugins/external-packages/transfer/cancel", websecurity.RouteActionInspectExternalPackage, func(h *Handler) http.HandlerFunc { return h.handlePackageTransfer(true) }),
 	mutationRoute(http.MethodPost, "/_redevplugin/api/plugins/updates/preferences", host.ManagementActionSetAutomaticUpdates, func(h *Handler) http.HandlerFunc { return h.handleSetAutomaticUpdates }),
 	mutationRoute(http.MethodPost, "/_redevplugin/api/plugins/updates/inspect", websecurity.RouteActionInspectExternalPackage, func(h *Handler) http.HandlerFunc { return h.handleInspectPluginUpdate }),
@@ -4235,16 +4235,16 @@ func (h Handler) handlePreviewExternalPackage(w http.ResponseWriter, r *http.Req
 	writeJSON(w, http.StatusOK, successResponse{OK: true, Data: result})
 }
 
-func (h Handler) handleListRepositoryPlugins(w http.ResponseWriter, r *http.Request) {
-	var req host.ListRepositoryPluginsRequest
+func (h Handler) handleListRepositoryApps(w http.ResponseWriter, r *http.Request) {
+	var req host.ListRepositoryAppsRequest
 	if err := decodeJSON(r, &req); err != nil {
 		writeInvalidRequestError(w, err)
 		return
 	}
-	result, err := h.host.ListRepositoryPlugins(r.Context(), req)
+	result, err := h.host.ListRepositoryApps(r.Context(), req)
 	if err != nil {
 		code := errorCodeForManagementError(err)
-		writeError(w, httpStatusForManagementError(err), code, h.publicFailureMessage(r.Context(), "repository.plugins", code, err), errorDetailsForManagementError(err))
+		writeError(w, httpStatusForManagementError(err), code, h.publicFailureMessage(r.Context(), "repository.apps", code, err), errorDetailsForManagementError(err))
 		return
 	}
 	writeJSON(w, http.StatusOK, successResponse{OK: true, Data: result})

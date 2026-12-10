@@ -151,7 +151,7 @@ The resources panel shows verified storage declarations and connection inventory
 For a configurable connector, enter a destination, choose **Review connection**,
 and approve the Host's exact review. Local services require the explicit loopback
 checkbox; arbitrary private networks remain denied by the development policy.
-Plugin `network.client` permission must also be explicitly granted. Revoke stops
+The `plugin.network.client` permission must also be explicitly granted. Revoke stops
 existing authority; failed or uncertain operations are inspected rather than replayed.
 
 The action panel generates simple scalar fields from intent payload schemas
@@ -161,7 +161,7 @@ unfinished JSON. A pending action remains single-flight across refresh. An
 unknown result stays blocked until **Review uncertain result** is explicitly
 acknowledged after inspecting the application; this never replays the action. Surface writes use declared confirmation
 policy and exact live receiver targeting. Worker write actions that require a
-separate confirmation path remain in the plugin UI. Task inspection reads existing
+separate confirmation path remain in the App UI. Task inspection reads existing
 executions and events; cancellation is explicit and never resubmits an operation.
 
 ## Test evidence
@@ -169,7 +169,7 @@ executions and events; cancellation is explicit and never resubmits an operation
 The npm `@floegence/redevplugin-ui/testing` entrypoint provides
 `createPluginTestHarness` and `createPluginTestContext`. The fixture uses the
 production PluginBridgeClient, validators, request cancellation, and stable error
-handling. Its BridgeClient constructor can be injected into a plugin UI test;
+handling. Its BridgeClient constructor can be injected into an App UI test;
 call responses remain under the test's control. This is a business/bridge
 fixture, not evidence of Host authorization, real DOM rendering,
 resource brokers, or WASM execution. Those boundaries require the real preview
@@ -198,11 +198,11 @@ Import github.com/floegence/redevplugin/v3/pkg/testhost to compose the real Host
 HTTP adapter, and Web surface loader. Open(ctx, Options{}) owns a temporary root
 and grants no management, filesystem, or network access. List each permitted
 host.ManagementAction explicitly. AllowLocalPackages permits the development
-provenance path only; it never grants plugin permissions. Use ordinary import,
+provenance path only; it never grants App permissions. Use ordinary import,
 grant, revoke, and execution APIs through Harness.Host() and Harness.Context().
 The CLI explicitly supplies a writable development session and permits private
-storage-handle issuance, so declared plugin storage works in dev and test. This
-does not expose host filesystem mounts or automatically grant plugin permissions.
+storage-handle issuance, so declared App storage works in dev and test. This
+does not expose host filesystem mounts or automatically grant App permissions.
 The reusable harness keeps its denying defaults.
 
 Supply explicit Capability, IO, Connectivity, Secrets, CoreAction, or Background
@@ -228,7 +228,7 @@ per-instance BrowserToken for an HttpOnly host-only cookie. Harness.NewRequest
 adds the cookie, Origin, and CSRF only for that exact parent origin; it rejects
 external URLs and does not send requests or follow redirects. A browser test
 page obtains CSRFToken() from its parent-owned authenticated bootstrap. Never
-expose these credentials to plugin documents. No handler listens by itself.
+expose these credentials to App documents. No handler listens by itself.
 
 The CLI dev/test commands reuse this harness. CLI retains source builds,
 watching, listener ownership, preview UI, and verified runtime admission; the
@@ -320,9 +320,9 @@ not bypass the normal permission, confirmation, build or installation lifecycle.
 
 ## Author and publication identity
 
-`manifest.json` is editable `redevplugin.source.v1` input with a short
-`plugin.slug`. Authors never configure numeric repository IDs or publisher IDs.
-The generated `manifest.json` is an installable v9 document; generated bindings,
+`manifest.json` is editable `redevplugin.source.v2` input with a short
+`app.slug`. Authors never configure numeric repository IDs or publisher IDs.
+The generated `manifest.json` is an installable v10 document; generated bindings,
 source maps and build output all use that exact compiled identity.
 
 `npm run build` invokes the platform build pipeline. Project build commands only
@@ -352,8 +352,8 @@ The source compiler preserves this field in the package manifest. Verified packa
 inspection and installed presentation expose the same value; changing it requires
 a new package release. Neither repository names nor keywords infer categories.
 Omitted category fields remain omitted in canonical bytes and hashed presentation
-evidence. Consumers use the released `resolvePluginCategory` helper (or Go
-`PluginCategory.Effective`) to display `other`.
+evidence. Consumers use the released `resolveAppCategory` helper (or Go
+`AppCategory.Effective`) to display `other`.
 
 ### Stable first presentation
 

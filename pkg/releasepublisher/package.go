@@ -30,7 +30,7 @@ type PresentationIconEvidenceV1 struct {
 }
 type PackageInspection struct {
 	PublisherID        string                       `json:"publisher_id"`
-	PluginID           string                       `json:"plugin_id"`
+	AppID              string                       `json:"app_id"`
 	Version            string                       `json:"version"`
 	PackageSHA256      string                       `json:"package_sha256"`
 	EntriesSHA256      string                       `json:"entries_sha256"`
@@ -65,7 +65,7 @@ func inspectPackage(ctx context.Context, filename string, contracts []capability
 	if err != nil {
 		return PackageInspection{}, nil, err
 	}
-	result := PackageInspection{PublisherID: pkg.Manifest.Publisher.PublisherID, PluginID: pkg.Manifest.PluginID(), Version: pkg.Manifest.Version(), PackageSHA256: pkg.PackageHash, EntriesSHA256: pkg.EntriesHash, ManifestSHA256: pkg.ManifestHash, Presentation: presentation, PresentationSHA256: presentationSHA, ContractSetSHA256: contractSHA, SecuritySummary: summary}
+	result := PackageInspection{PublisherID: pkg.Manifest.Publisher.PublisherID, AppID: pkg.Manifest.AppID(), Version: pkg.Manifest.Version(), PackageSHA256: pkg.PackageHash, EntriesSHA256: pkg.EntriesHash, ManifestSHA256: pkg.ManifestHash, Presentation: presentation, PresentationSHA256: presentationSHA, ContractSetSHA256: contractSHA, SecuritySummary: summary}
 	icon, content, err := pluginpkg.ReadPresentationIcon(pkg)
 	if err == nil {
 		result.PresentationIcon = &PresentationIconEvidenceV1{SchemaVersion: PresentationIconEvidenceSchemaVersion, Path: icon.Path, MediaType: icon.MediaType, Width: icon.Width, Height: icon.Height, SHA256: icon.SHA256, Size: icon.Size}

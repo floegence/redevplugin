@@ -8,7 +8,7 @@ import (
 )
 
 func TestDecodeRejectsLegacyManifestV8(t *testing.T) {
-	legacy := strings.Replace(validManifestJSON(), SchemaVersionV9, "redevplugin.manifest.v8", 1)
+	legacy := strings.Replace(validManifestJSON(), SchemaVersionV10, "redevplugin.manifest.v8", 1)
 	_, err := Decode(strings.NewReader(legacy))
 	if err == nil {
 		t.Fatal("Decode() accepted retired manifest v8")
@@ -19,13 +19,21 @@ func TestDecodeRejectsLegacyManifestV8(t *testing.T) {
 	}
 }
 
+func TestDecodeRejectsV9ForCurrentAdmission(t *testing.T) {
+	legacy := strings.Replace(string(currentOnlyManifestJSON("")), SchemaVersionV10, SchemaVersionV9, 1)
+	legacy = strings.Replace(legacy, `"app":{"app_id":"com.example.current","display_name":"Current","version":"1.0.0"}`, `"plugin":{"plugin_id":"com.example.current","display_name":"Current","version":"1.0.0"}`, 1)
+	if _, _, err := DecodeCanonical(bytes.NewReader([]byte(legacy))); err == nil {
+		t.Fatal("DecodeCanonical() accepted the retained v9 identity format")
+	}
+}
+
 func TestDecodeAcceptsOnlyPluginAPIMajorOne(t *testing.T) {
 	current := currentOnlyManifestJSON("")
 	decoded, err := Decode(bytes.NewReader(current))
 	if err != nil {
 		t.Fatalf("Decode(current plugin_api=1) error = %v", err)
 	}
-	if decoded.SchemaVersion != SchemaVersionV9 || decoded.API.Major != PluginAPIMajor {
+	if decoded.SchemaVersion != SchemaVersionV10 || decoded.API.Major != PluginAPIMajor {
 		t.Fatalf("Decode() identity = schema %q plugin API %d", decoded.SchemaVersion, decoded.API.Major)
 	}
 
@@ -68,5 +76,5 @@ func TestDescriptorHashInputOmitsRetiredAuthorVersionAxes(t *testing.T) {
 }
 
 func currentOnlyManifestJSON(extra string) []byte {
-	return []byte(`{"schema_version":"redevplugin.manifest.v9","publisher":{"publisher_id":"example","display_name":"Example"},"plugin":{"plugin_id":"com.example.current","display_name":"Current","version":"1.0.0"},"api":{"major":1,"required_features":[],"optional_features":[]},"permissions":[],"presentation":{"locales":{"default":"en-US"}},"surfaces":[],"workers":[],"methods":[],"storage":{"stores":[]}}` + extra)
+	return []byte(`{"schema_version":"redevplugin.manifest.v10","publisher":{"publisher_id":"example","display_name":"Example"},"app":{"app_id":"com.example.current","display_name":"Current","version":"1.0.0"},"api":{"major":1,"required_features":[],"optional_features":[]},"permissions":[],"presentation":{"locales":{"default":"en-US"}},"surfaces":[],"workers":[],"methods":[],"storage":{"stores":[]}}` + extra)
 }

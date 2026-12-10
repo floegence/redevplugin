@@ -17,8 +17,8 @@ func TestDecodeValidManifest(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Decode() error = %v", err)
 	}
-	if manifest.PluginID() != "com.example.resources" {
-		t.Fatalf("PluginID() = %q", manifest.PluginID())
+	if manifest.AppID() != "com.example.resources" {
+		t.Fatalf("AppID() = %q", manifest.AppID())
 	}
 	if manifest.Version() != "1.0.0" {
 		t.Fatalf("Version() = %q", manifest.Version())
@@ -32,9 +32,9 @@ func TestValidateAcceptsOnlyCurrentManifestAndPluginAPI(t *testing.T) {
 		api     uint16
 		wantErr bool
 	}{
-		{name: "current", schema: SchemaVersionV9, api: PluginAPIMajor},
+		{name: "current", schema: SchemaVersionV10, api: PluginAPIMajor},
 		{name: "retired manifest", schema: "redevplugin.manifest.v8", api: PluginAPIMajor, wantErr: true},
-		{name: "unknown plugin API", schema: SchemaVersionV9, api: 2, wantErr: true},
+		{name: "unknown plugin API", schema: SchemaVersionV10, api: 2, wantErr: true},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -72,17 +72,17 @@ func TestValidateMatchesCurrentManifestRequiredFields(t *testing.T) {
 		mutate func(*Manifest)
 	}{
 		{
-			name:  "plugin display name",
-			field: "plugin.display_name",
+			name:  "app display name",
+			field: "app.display_name",
 			mutate: func(m *Manifest) {
-				m.Plugin.DisplayName = " "
+				m.App.DisplayName = " "
 			},
 		},
 		{
-			name:  "plugin version",
-			field: "plugin.version",
+			name:  "app version",
+			field: "app.version",
 			mutate: func(m *Manifest) {
-				m.Plugin.Version = "1.0"
+				m.App.Version = "1.0"
 			},
 		},
 		{
@@ -1049,12 +1049,12 @@ func stringPtr(value string) *string {
 
 func validManifest() Manifest {
 	return Manifest{
-		SchemaVersion: SchemaVersionV9,
+		SchemaVersion: SchemaVersionV10,
 		Publisher:     Publisher{PublisherID: "example", DisplayName: "Example"},
 		API:           PublicAPIRequirement{Major: PluginAPIMajor},
 		Permissions:   []PermissionID{},
-		Plugin: Plugin{
-			PluginID:    "com.example.resources",
+		App: App{
+			AppID:       "com.example.resources",
 			DisplayName: "Resources",
 			Version:     "1.0.0",
 		},
@@ -1065,7 +1065,7 @@ func validManifest() Manifest {
 			Highlights:    []string{"Review resources before changing them."},
 			Keywords:      []string{"resources", "management"},
 			Localizations: []PresentationLocalizationSpec{{
-				Locale: "fr-FR", PluginName: "Ressources", PublisherName: "Exemple",
+				Locale: "fr-FR", AppName: "Ressources", PublisherName: "Exemple",
 				Summary:     "Gérez les ressources d’exemple.",
 				Description: []string{"Inspectez et gérez les ressources d’exemple depuis une surface unique."},
 				Highlights:  []string{"Examinez les ressources avant de les modifier."},
@@ -1171,10 +1171,10 @@ func TestValidateAllowsSecretRefWithinSameScope(t *testing.T) {
 
 func validManifestJSON() string {
 	return fmt.Sprintf(`{
-		"schema_version": "redevplugin.manifest.v9",
+		"schema_version": "redevplugin.manifest.v10",
 		"publisher": {"publisher_id": "example", "display_name": "Example"},
-		"plugin": {
-			"plugin_id": "com.example.resources",
+		"app": {
+			"app_id": "com.example.resources",
 			"display_name": "Resources",
 			"version": "1.0.0"
 		},

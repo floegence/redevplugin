@@ -46,7 +46,7 @@ type pluginRecordResponse struct {
 	AutomaticUpdates    bool                                   `json:"automatic_updates"`
 	PluginInstanceID    string                                 `json:"plugin_instance_id"`
 	PublisherID         string                                 `json:"publisher_id"`
-	PluginID            string                                 `json:"plugin_id"`
+	PluginID            string                                 `json:"app_id"`
 	Version             string                                 `json:"version"`
 	ActiveFingerprint   string                                 `json:"active_fingerprint"`
 	PackageHash         string                                 `json:"package_hash"`
@@ -525,7 +525,7 @@ type confirmationRejectionResponse struct {
 
 type intentResponse struct {
 	SurfaceID         string         `json:"surface_id,omitempty"`
-	PluginID          string         `json:"plugin_id"`
+	PluginID          string         `json:"app_id"`
 	PluginInstanceID  string         `json:"plugin_instance_id"`
 	PublisherID       string         `json:"publisher_id"`
 	DisplayName       string         `json:"display_name"`

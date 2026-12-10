@@ -126,9 +126,9 @@ func TestRegistryViewPreservesCanonicalManifestAcrossDurableMutations(t *testing
 	now := time.Unix(100, 0).UTC()
 	record := externalControlRecord("plugin", "9.0.0", now)
 	manifestJSON := `{
-  "schema_version": "redevplugin.manifest.v9",
+  "schema_version": "redevplugin.manifest.v10",
   "publisher": {"publisher_id": "publisher", "display_name": "Publisher"},
-  "plugin": {"plugin_id": "com.example", "display_name": "Example", "version": "9.0.0"},
+  "app": {"app_id": "com.example", "display_name": "Example", "version": "9.0.0"},
   "api": {"major": 1, "required_features": ["fs.environment.v1", "net.http.v1"]},
   "permissions": ["fs.environment.read", "network.client"],
   "presentation": {"locales": {"default": "en-US"}},
@@ -265,9 +265,9 @@ func TestControlStoreSourceHasNoExternalInstallActivationLifecycle(t *testing.T)
 
 func externalControlRecord(instanceID, version string, now time.Time) registry.PluginRecord {
 	currentManifest := manifest.Manifest{
-		SchemaVersion: manifest.SchemaVersionV9,
+		SchemaVersion: manifest.SchemaVersionV10,
 		Publisher:     manifest.Publisher{PublisherID: "publisher", DisplayName: "Publisher"},
-		Plugin:        manifest.Plugin{PluginID: "com.example", DisplayName: "Example", Version: version},
+		App:           manifest.App{AppID: "com.example", DisplayName: "Example", Version: version},
 		API:           manifest.PublicAPIRequirement{Major: 1, RequiredFeatures: []manifest.FeatureID{}, OptionalFeatures: []manifest.FeatureID{}},
 		Permissions:   []manifest.PermissionID{},
 		Presentation: manifest.PresentationSpec{

@@ -5,8 +5,8 @@
   "canonical_builder": "linux/amd64",
   "canonical_image": "docker.io/library/rust:1.98.0-bookworm@sha256:4e4a7e7939c17991ab35f2b8c2e67593980f771d28f6b1254b1850f860fd0c7f",
   "source_files": {
-    "Cargo.lock": "f666c5b7a7aaa3a50b7b01dc64d354bda4ec92eae3313fc375b52a6ed6397f08",
-    "Cargo.toml": "24b2350d7f9dcc077e91c20bd4756d021a4036d28542043c4ecb0b792a049405",
+    "Cargo.lock": "e97e599933211a0449db057c76dc483896d596acdeb187b038b64d599e0d1e93",
+    "Cargo.toml": "43a3c2560ff0e9308a5d4b1c9af9a80758a63b7d5782dffe87e7ba2e72f7fb57",
     "crates/redevplugin-worker-sdk/Cargo.toml": "c95dfafd370f24e96855e6a0ac2e3f45a2218c90e75313d41593ec9964edba23",
     "crates/redevplugin-worker-sdk/LICENSE": "c2ef56768227918d97d210272f390b19cda62865ff23829278f5c0a7cba5051b",
     "crates/redevplugin-worker-sdk/README.md": "6c9037ad2371106e86a9e0c13ff9834a5d80b2774f89d32a039bf33cbab394d0",
@@ -32,11 +32,11 @@
     "examples/workers/weather/src/lib.rs": "60bc80b4f1a3aacd10593b9eec8fbd16177375017f703f1e5844e7e58a883fe1",
     "rust-toolchain.toml": "07487db9d6b45de2f308f9fb578c9c46041381c3ee44ef782eca64150a394772",
     "scripts/build_example_plugins.mjs": "01f0e0a79ecdb4ecdf008548e7010755584b1f67506d3e2d2ade4cb65860fa37",
-    "scripts/canonical_wasm_builder.mjs": "5a71f33f75cb42fbae5781af058177b30d3fccfea4df00392e6d86480d569a98"
+    "scripts/canonical_wasm_builder.mjs": "0068d7e7ca3d933c9bf5373112b9ef3d9b61dfe077071a1c3931751c0514ae86"
   },
   "artifacts": {
-    "examples/plugins/memos/workers/memos.wasm": "bc5b744334c91e1ee3f4ebede50774d82025e2434d6aa0b80063b96be0a23dc2",
-    "examples/plugins/sky-strike/workers/sky-strike.wasm": "050d0f9d2e2142e62fd7f7895f3255fdf2babd7f8c45e996d0546eed67072862",
-    "examples/plugins/weather/workers/weather.wasm": "a41ae09b744c7fbf18df8d2e357023db65159846e61146abace03303398e8356"
+    "examples/plugins/memos/workers/memos.wasm": "3c4515eaf1cea66f36aa07f647262be83ec34d95f0c76f54cc52f97f373cd747",
+    "examples/plugins/sky-strike/workers/sky-strike.wasm": "d1b5c3add309aba6554d07c0a805bc74e514bf270c38123dd8b675b63f218c09",
+    "examples/plugins/weather/workers/weather.wasm": "133531e5d596f706eefd89d9a5207c0e59c1e2bc9b54559a5b8d0aaa3250a4ef"
   }
 }

@@ -51,8 +51,8 @@ func TestCurrentPluginAPIAndInternalWireHaveOneIdentity(t *testing.T) {
 
 func TestCurrentManifestSchemaUsesPluginAPIIdentity(t *testing.T) {
 	root := repoRoot(t)
-	document := readJSONObject(t, filepath.Join(root, "spec", "plugin", "manifest-v9.schema.json"))
-	if got := document["$id"]; got != "https://schemas.redevplugin.dev/plugin-api/1/manifest-v9.schema.json" {
+	document := readJSONObject(t, filepath.Join(root, "spec", "plugin", "manifest-v10.schema.json"))
+	if got := document["$id"]; got != "https://schemas.redevplugin.dev/plugin-api/1/manifest-v10.schema.json" {
 		t.Fatalf("manifest schema $id = %#v", got)
 	}
 	if got := document["additionalProperties"]; got != false {

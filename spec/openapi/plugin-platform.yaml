@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ReDevPlugin Plugin Platform API
-  version: 3.46.0
+  version: 3.47.0
   description: Host-neutral plugin lifecycle, inspection, execution, data, and sandbox routes. All distributed plugins use ordinary packages and one exact-digest inspected-install Execution. Explicit reviewed method permissions may commit atomically with installation; omission grants nothing. Automatic updates require the saved user preference, original source, a newer immutable version, and unchanged capabilities, and grant nothing new.
 x-redevplugin-query-policy:
   reject_url_query_strings: true
@@ -946,14 +946,14 @@ paths:
       responses:
         "200": { $ref: "#/components/responses/ExternalPackageInspectionResponse" }
         default: { $ref: "#/components/responses/MutationPlatformErrorResponse" }
-  /_redevplugin/api/plugins/repository/plugins/query:
+  /_redevplugin/api/apps/repository/query:
     post:
-      operationId: listRepositoryPlugins
+      operationId: listRepositoryApps
       x-redevplugin-route-effect: query
       requestBody:
-        $ref: "#/components/requestBodies/ListRepositoryPluginsRequest"
+        $ref: "#/components/requestBodies/ListRepositoryAppsRequest"
       responses:
-        "200": { $ref: "#/components/responses/ListRepositoryPluginsResponse" }
+        "200": { $ref: "#/components/responses/ListRepositoryAppsResponse" }
         default: { $ref: "#/components/responses/PlatformErrorResponse" }
 components:
   parameters:
@@ -1249,12 +1249,12 @@ components:
             properties:
               ok: { const: true }
               data: { $ref: "#/components/schemas/PackageTransferProgress" }
-    ListRepositoryPluginsResponse:
-      description: Validated plugin declarations from the repository index, sorted by plugin ID.
+    ListRepositoryAppsResponse:
+      description: Validated app declarations from the repository index, sorted by app ID.
       content:
         application/json:
           schema:
-            $ref: "#/components/schemas/ListRepositoryPluginsSuccessResponse"
+            $ref: "#/components/schemas/ListRepositoryAppsSuccessResponse"
   requestBodies:
     PackageTransferRequest:
       required: true
@@ -1513,12 +1513,12 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/StartInspectedInstallRequest"
-    ListRepositoryPluginsRequest:
+    ListRepositoryAppsRequest:
       required: true
       content:
         application/json:
           schema:
-            $ref: "#/components/schemas/ListRepositoryPluginsRequest"
+            $ref: "#/components/schemas/ListRepositoryAppsRequest"
   schemas:
     SurfaceResourceRequest:
       $ref: "../plugin/surface-resources.schema.json#/$defs/request"
@@ -2418,11 +2418,11 @@ components:
         cursor: { type: integer, minimum: 0, maximum: 9007199254740991 }
     PluginIntentRecord:
       type: object
-      required: [plugin_id, plugin_instance_id, publisher_id, display_name, version, active_fingerprint, intent_id, method, effect, execution]
+      required: [app_id, plugin_instance_id, publisher_id, display_name, version, active_fingerprint, intent_id, method, effect, execution]
       additionalProperties: false
       properties:
         surface_id: { type: string }
-        plugin_id: { type: string }
+        app_id: { type: string }
         plugin_instance_id: { type: string }
         publisher_id: { type: string }
         display_name: { type: string }
@@ -2916,7 +2916,7 @@ components:
       required: [kind]
       properties:
         kind: { type: string, enum: [package_url, github_repository] }
-        plugin_id: { type: string }
+        app_id: { type: string }
         version: { type: string }
         tag: { type: string }
         repository_id: { type: string }
@@ -2942,12 +2942,12 @@ components:
               type: string
               minLength: 1
               maxLength: 255
-              description: Exact stable tag within the selected plugin release namespace; omitted selects its highest stable SemVer.
+              description: Exact stable tag within the selected app release namespace; omitted selects its highest stable SemVer.
             host:
               type: string
               minLength: 1
               maxLength: 255
-            plugin_id:
+            app_id:
               type: string
               minLength: 1
               maxLength: 255
@@ -2976,7 +2976,7 @@ components:
         expected_publisher_id:
           type: string
           minLength: 1
-        expected_plugin_id:
+        expected_app_id:
           type: string
           minLength: 1
         expected_version:
@@ -3433,11 +3433,11 @@ components:
           pattern: "^[A-Za-z0-9_][A-Za-z0-9_.-]*(?:/[A-Za-z0-9_][A-Za-z0-9_.-]*)*\\.(?:[Pp][Nn][Gg]|[Ww][Ee][Bb][Pp])$"
     PresentationLocale:
       type: object
-      required: [locale, plugin_name, summary, description, highlights, keywords, surfaces, settings]
+      required: [locale, app_name, summary, description, highlights, keywords, surfaces, settings]
       additionalProperties: false
       properties:
         locale: { type: string, minLength: 2, maxLength: 255 }
-        plugin_name: { type: string, minLength: 1, maxLength: 128 }
+        app_name: { type: string, minLength: 1, maxLength: 128 }
         publisher_name: { type: string, minLength: 1, maxLength: 128 }
         summary: { type: string, minLength: 1, maxLength: 240 }
         description:
@@ -3460,7 +3460,7 @@ components:
         settings:
           type: array
           items: { $ref: "#/components/schemas/ResolvedSettingPresentation" }
-    PluginCategory:
+    AppCategory:
       type: string
       enum: [development, infrastructure, utilities, data, collaboration, productivity, games, lifestyle, health, education, finance, media, other]
     PresentationCatalog:
@@ -3468,7 +3468,7 @@ components:
       required: [default_locale, locales]
       additionalProperties: false
       properties:
-        category: { $ref: "#/components/schemas/PluginCategory" }
+        category: { $ref: "#/components/schemas/AppCategory" }
         default_locale: { type: string, minLength: 2, maxLength: 255 }
         icon: { $ref: "#/components/schemas/PresentationIcon" }
         locales:
@@ -3484,7 +3484,7 @@ components:
         - expires_at
         - intent
         - publisher_id
-        - plugin_id
+        - app_id
         - version
         - presentation
         - presentation_sha256
@@ -3499,7 +3499,7 @@ components:
         expires_at: { type: string, format: date-time }
         intent: { $ref: "#/components/schemas/ExternalPackageIntent" }
         publisher_id: { type: string, minLength: 1 }
-        plugin_id: { type: string, minLength: 1 }
+        app_id: { type: string, minLength: 1 }
         version: { $ref: "#/components/schemas/StrictSemVer" }
         presentation: { $ref: "#/components/schemas/PresentationCatalog" }
         presentation_sha256: { type: string, pattern: "^sha256:[0-9a-f]{64}$" }
@@ -3566,7 +3566,7 @@ components:
       required:
         - plugin_instance_id
         - publisher_id
-        - plugin_id
+        - app_id
         - version
         - active_fingerprint
         - package_hash
@@ -3587,7 +3587,7 @@ components:
       properties:
         plugin_instance_id: { type: string, minLength: 1 }
         publisher_id: { type: string }
-        plugin_id: { type: string, minLength: 1 }
+        app_id: { type: string, minLength: 1 }
         version: { $ref: "#/components/schemas/StrictSemVer" }
         active_fingerprint: { type: string, minLength: 1 }
         package_hash: { type: string }
@@ -3752,13 +3752,13 @@ components:
     InspectedInstallOperation:
       type: object
       additionalProperties: false
-      required: [execution, request_id, inspection_id, package_sha256, plugin_id, version, mutation_outcome]
+      required: [execution, request_id, inspection_id, package_sha256, app_id, version, mutation_outcome]
       properties:
         execution: { $ref: "#/components/schemas/Execution" }
         request_id: { type: string }
         inspection_id: { type: string }
         package_sha256: { type: string }
-        plugin_id: { type: string }
+        app_id: { type: string }
         version: { type: string }
         mutation_outcome: { type: string, enum: [committed, not_committed, unknown] }
         approved_permissions:
@@ -4394,7 +4394,7 @@ components:
           type: integer
           minimum: 1
           maximum: 9007199254740991
-    ListRepositoryPluginsRequest:
+    ListRepositoryAppsRequest:
       type: object
       additionalProperties: false
       required:
@@ -4409,17 +4409,17 @@ components:
           minLength: 1
           maxLength: 255
           pattern: ^[A-Za-z0-9][A-Za-z0-9._-]{0,254}$
-    RepositoryPlugin:
+    RepositoryApp:
       type: object
       additionalProperties: false
-      required: [slug, plugin_id, path, manifest, release]
+      required: [slug, app_id, path, manifest, release]
       properties:
         slug: { type: string, minLength: 1, maxLength: 80, pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$" }
-        plugin_id: { type: string }
+        app_id: { type: string }
         path: { type: string }
         manifest: { type: string }
-        release: { $ref: "../plugin/repository-index-v1.schema.json#/$defs/release" }
-    ListRepositoryPluginsSuccessResponse:
+        release: { $ref: "../plugin/repository-index-v2.schema.json#/$defs/release" }
+    ListRepositoryAppsSuccessResponse:
       type: object
       additionalProperties: false
       required:
@@ -4432,14 +4432,14 @@ components:
           type: array
           maxItems: 256
           items:
-            $ref: "#/components/schemas/RepositoryPlugin"
+            $ref: "#/components/schemas/RepositoryApp"
     PackageInspection:
       type: object
       additionalProperties: false
       description: CLI and publisher projection derived exclusively from the validated package and exact capability contract artifacts.
       required:
         - publisher_id
-        - plugin_id
+        - app_id
         - version
         - package_sha256
         - entries_sha256
@@ -4452,7 +4452,7 @@ components:
         publisher_id:
           type: string
           minLength: 1
-        plugin_id:
+        app_id:
           type: string
           minLength: 1
         version:

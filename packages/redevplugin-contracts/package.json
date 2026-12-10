@@ -1,6 +1,6 @@
 {
   "name": "@floegence/redevplugin-contracts",
-  "version": "3.46.0",
+  "version": "3.47.0",
   "description": "Canonical ReDevPlugin repository-index, presentation, and security-summary APIs",
   "license": "MIT",
   "type": "module",

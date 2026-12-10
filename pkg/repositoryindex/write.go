@@ -38,7 +38,7 @@ func Upsert(root, host, project, manifestName string, release Release, replace b
 	if err := errors.Join(decodeErr, closeErr); err != nil {
 		return false, err
 	}
-	entry := Plugin{Slug: decoded.PluginID(), Path: project, Manifest: manifestName, Release: &release}
+	entry := App{Slug: decoded.AppID(), Path: project, Manifest: manifestName, Release: &release}
 	indexPath := filepath.Join(absolute, IndexPath)
 	directory := filepath.Dir(indexPath)
 	if err := os.MkdirAll(directory, 0755); err != nil {
@@ -77,8 +77,8 @@ func Upsert(root, host, project, manifestName string, release Release, replace b
 			continue
 		}
 		foundTarget = true
-		for pi := range target.Plugins {
-			old := target.Plugins[pi]
+		for ai := range target.Apps {
+			old := target.Apps[ai]
 			if old.Slug != entry.Slug && (!replace || old.Path != entry.Path || old.Manifest != entry.Manifest) {
 				continue
 			}
@@ -88,23 +88,23 @@ func Upsert(root, host, project, manifestName string, release Release, replace b
 				return false, err
 			}
 			if !replace {
-				return false, fmt.Errorf("plugin %q already has a different declaration; use --replace to update it", entry.Slug)
+				return false, fmt.Errorf("app %q already has a different declaration; use --replace to update it", entry.Slug)
 			}
-			target.Plugins[pi] = entry
+			target.Apps[ai] = entry
 		}
 		if !foundEntry {
-			target.Plugins = append(target.Plugins, entry)
+			target.Apps = append(target.Apps, entry)
 		}
 	}
 	if !foundTarget {
-		index.Targets = append(index.Targets, Target{Ecosystem: "redevplugin", Host: host, Plugins: []Plugin{entry}})
+		index.Targets = append(index.Targets, Target{Ecosystem: "redevplugin", Host: host, Apps: []App{entry}})
 	}
 	if err := Validate(index); err != nil {
 		return false, err
 	}
 	for _, target := range index.Targets {
-		for _, item := range target.Plugins {
-			if err := validatePluginManifest(absolute, item); err != nil {
+		for _, item := range target.Apps {
+			if err := validateAppManifest(absolute, item); err != nil {
 				return false, err
 			}
 		}

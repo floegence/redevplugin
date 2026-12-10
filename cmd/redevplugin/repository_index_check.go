@@ -8,7 +8,7 @@ import (
 	"github.com/floegence/redevplugin/v3/pkg/repositoryindex"
 )
 
-func checkEnclosingRepositoryIndex(projectRoot, pluginID string) error {
+func checkEnclosingRepositoryIndex(projectRoot, appID string) error {
 	project, err := filepath.Abs(projectRoot)
 	if err != nil {
 		return err
@@ -29,11 +29,11 @@ func checkEnclosingRepositoryIndex(projectRoot, pluginID string) error {
 				return err
 			}
 			for _, entry := range repo.Entries {
-				if entry.Plugin.Slug == pluginID && entry.Plugin.Path == filepath.ToSlash(rel) {
+				if entry.App.Slug == appID && entry.App.Path == filepath.ToSlash(rel) {
 					return nil
 				}
 			}
-			return fmt.Errorf("project %q with slug %q is not listed", filepath.ToSlash(rel), pluginID)
+			return fmt.Errorf("project %q with slug %q is not listed", filepath.ToSlash(rel), appID)
 		}
 		if !os.IsNotExist(err) {
 			return err

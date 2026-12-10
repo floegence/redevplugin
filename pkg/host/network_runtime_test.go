@@ -92,7 +92,8 @@ func TestControlledNetworkThroughBuiltRustWorker(t *testing.T) {
 	}()
 	h, _, _ := newTestHostWithOptions(t, testHostOptions{networkExecutor: connectivity.NewExecutor(connectivity.ExecutorOptions{})})
 	h.privateNetworkPolicy = allowNetworkFixture{}
-	runtimePath := filepath.Join(root, "target/debug/redevplugin-runtime")
+	targetDir := hostRuntimeCargoTargetDir(root)
+	runtimePath := filepath.Join(targetDir, "debug/redevplugin-runtime")
 	if runtime.GOOS == "windows" {
 		runtimePath += ".exe"
 	}
@@ -139,7 +140,7 @@ func TestControlledNetworkThroughBuiltRustWorker(t *testing.T) {
 	raw, _ := json.Marshal(m)
 	writeFile(t, filepath.Join(dir, "manifest.json"), string(raw))
 	writeSurfaceFixture(t, dir, "Network worker")
-	wasm, err := os.ReadFile(filepath.Join(root, "target/wasm32-unknown-unknown/release/redevplugin_network_test_worker.wasm"))
+	wasm, err := os.ReadFile(filepath.Join(targetDir, "wasm32-unknown-unknown/release/redevplugin_network_test_worker.wasm"))
 	if err != nil {
 		t.Fatal(err)
 	}

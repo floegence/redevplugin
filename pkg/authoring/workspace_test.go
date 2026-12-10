@@ -492,7 +492,7 @@ func TestWorkspaceCaptureBindsExactVerifiedManifest(t *testing.T) {
 			if _, err = store.Capture(ctx, owner, workspace.ID); err != nil {
 				t.Fatalf("exact package rejected: %v", err)
 			}
-			document["plugin"].(map[string]any)["display_name"] = "Changed after build"
+			document["app"].(map[string]any)["display_name"] = "Changed after build"
 			raw, err = json.Marshal(document)
 			if err != nil {
 				t.Fatal(err)

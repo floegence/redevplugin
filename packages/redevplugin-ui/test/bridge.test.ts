@@ -116,11 +116,11 @@ function externalPackageInspectionResult(inspectionId: string, pluginInstanceId:
       expected_management_revision: 7,
     },
     publisher_id: "example.publisher",
-    plugin_id: "example.containers",
+    app_id: "example.containers",
     version: "2.0.1",
     presentation: {
       default_locale: "en",
-      locales: [{ locale: "en", plugin_name: "Containers", summary: "Manage containers", description: [], highlights: [], keywords: [], surfaces: [], settings: [] }],
+      locales: [{ locale: "en", app_name: "Containers", summary: "Manage containers", description: [], highlights: [], keywords: [], surfaces: [], settings: [] }],
     },
     presentation_sha256: `sha256:${"e".repeat(64)}`,
     inspected_hashes: hashes,
@@ -2084,7 +2084,7 @@ test("recovery observations bind the exact installation and management revision"
 
 test("inspected installs retain a stable request and query through POST", async () => {
   const fetch = new FakeFetch();
-  const operation = { request_id: "create-install", inspection_id: "inspection-1", package_sha256: `sha256:${"a".repeat(64)}`, plugin_id: "dev.example.created", version: "1.0.0", mutation_outcome: "unknown", execution: { execution_id: "inspected-install-1", status: "running" } };
+  const operation = { request_id: "create-install", inspection_id: "inspection-1", package_sha256: `sha256:${"a".repeat(64)}`, app_id: "dev.example.created", version: "1.0.0", mutation_outcome: "unknown", execution: { execution_id: "inspected-install-1", status: "running" } };
   fetch.push({ ok: true, data: operation });
   fetch.push({ ok: true, data: operation });
   const client = new PluginPlatformClient({ fetch: fetch.fetch });
@@ -2117,18 +2117,18 @@ test("remote previews and transfer progress do not dispatch a package inspection
 
 test("repository discovery uses the shared query contract", async () => {
   const fetch = new FakeFetch();
-  fetch.push({ ok: true, data: [{ plugin_id: "example.app", path: ".", manifest: "manifest.json", release: { tag_template: "app-v{version}", package_asset_template: "plugin.redevplugin" } }] });
+  fetch.push({ ok: true, data: [{ app_id: "example.app", path: ".", manifest: "manifest.json", release: { tag_template: "app-v{version}", package_asset_template: "app.redevplugin" } }] });
   const client = new PluginPlatformClient({ fetch: fetch.fetch });
-  const result = await client.listRepositoryPlugins({ url: "https://github.com/example/plugins", host: "redeven" });
-  assert.equal(result[0]?.plugin_id, "example.app");
-  assert.equal(fetch.calls[0]?.input, "/_redevplugin/api/plugins/repository/plugins/query");
+  const result = await client.listRepositoryApps({ url: "https://github.com/example/plugins", host: "redeven" });
+  assert.equal(result[0]?.app_id, "example.app");
+  assert.equal(fetch.calls[0]?.input, "/_redevplugin/api/apps/repository/query");
   assert.deepEqual(JSON.parse(String(fetch.calls[0]?.init.body)), { url: "https://github.com/example/plugins", host: "redeven" });
 });
 
 
 test("installation receipt lists preserve identity for restart recovery", async () => {
   const fetch = new FakeFetch();
-  const receipt = { request_id: "saved-request", inspection_id: "old-inspection", plugin_id: "example.plugin", version: "1.0.0", package_sha256: `sha256:${"a".repeat(64)}`, mutation_outcome: "unknown", execution: { execution_id: "operation-1", plugin_instance_id: "new-instance", kind: "operation", status: "failed", cursor: 1, cancelable: false, created_at: "2026-11-05T00:00:00Z", updated_at: "2026-11-05T00:00:00Z" } };
+  const receipt = { request_id: "saved-request", inspection_id: "old-inspection", app_id: "example.app", version: "1.0.0", package_sha256: `sha256:${"a".repeat(64)}`, mutation_outcome: "unknown", execution: { execution_id: "operation-1", plugin_instance_id: "new-instance", kind: "operation", status: "failed", cursor: 1, cancelable: false, created_at: "2026-11-05T00:00:00Z", updated_at: "2026-11-05T00:00:00Z" } };
   fetch.push({ ok: true, data: { operations: [receipt], next_cursor: 4 } });
   const client = new PluginPlatformClient({ fetch: fetch.fetch });
   const result = await client.listInspectedInstalls({ cursor: 2, limit: 1 });

@@ -523,7 +523,7 @@ custom execution dispatcher are needed.
 
 ## Open package installation and updates
 
-Use `listRepositoryPlugins` to select a plugin when a GitHub repository declares
+Use `listRepositoryApps` to select a plugin when a GitHub repository declares
 multiple projects. The Host owns index parsing and per-plugin release selection.
 Pass the selection to `inspectExternalPackage`; catalog identity and digest fields
 are assertions and never override package-derived identity or presentation.

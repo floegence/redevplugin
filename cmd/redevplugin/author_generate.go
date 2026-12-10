@@ -36,7 +36,7 @@ func authorPublication(ctx context.Context, input, repository string, release bo
 	if err != nil {
 		return pluginidentity.Identity{}, err
 	}
-	return resolvePublicationIdentity(ctx, filepath.Dir(input), repository, m.PluginID())
+	return resolvePublicationIdentity(ctx, filepath.Dir(input), repository, m.AppID())
 }
 
 func runAuthorGenerate(ctx context.Context, args []string) error {
@@ -92,5 +92,5 @@ func runAuthorBuild(ctx context.Context, args []string) error {
 	if _, _, err = manifest.DecodeCanonical(bytes.NewReader(result.Package.CanonicalManifestBytes)); err != nil {
 		return err
 	}
-	return writeJSON(map[string]any{"ok": true, "plugin_id": result.Package.Manifest.PluginID(), "stages": result.Stages, "source_sha256": result.SourceHash, "package_sha256": result.Package.PackageHash})
+	return writeJSON(map[string]any{"ok": true, "app_id": result.Package.Manifest.AppID(), "stages": result.Stages, "source_sha256": result.SourceHash, "package_sha256": result.Package.PackageHash})
 }

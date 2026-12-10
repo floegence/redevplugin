@@ -90,7 +90,7 @@ func TestStageStoreStagesAndVerifiesExactPackageBytes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, want := pkg.Manifest.Plugin.PluginID, "com.example.minimal"; got != want {
+	if got, want := pkg.Manifest.App.AppID, "com.example.minimal"; got != want {
 		t.Fatalf("plugin ID = %q, want %q", got, want)
 	}
 }

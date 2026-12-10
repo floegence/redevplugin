@@ -4,7 +4,7 @@ import test from "node:test";
 import Ajv2020 from "ajv/dist/2020.js";
 import { parse } from "yaml";
 
-const manifest = JSON.parse(await readFile(new URL("../spec/plugin/manifest-v9.schema.json", import.meta.url)));
+const manifest = JSON.parse(await readFile(new URL("../spec/plugin/manifest-v10.schema.json", import.meta.url)));
 const openapi = parse(await readFile(new URL("../spec/openapi/plugin-platform.yaml", import.meta.url), "utf8"));
 const validate = new Ajv2020({ strict: false }).compile(manifest.properties.background);
 const valid = { strategy: "interval", worker_id: "refresh", method: "refresh", interval_ms: 60000, max_runtime_ms: 10000 };

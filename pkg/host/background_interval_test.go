@@ -204,7 +204,7 @@ func TestIntervalLifecycleCancelsClaimedWorkAndKeepsSibling(t *testing.T) {
 			case "uninstall":
 				_, err = h.UninstallPlugin(hostTestContext(), UninstallRequest{PluginInstanceID: record.PluginInstanceID, ExpectedManagementRevision: record.ManagementRevision})
 			case "update":
-				next := intervalFixtureWith(t, func(doc map[string]any) { doc["plugin"].(map[string]any)["version"] = "1.1.0" })
+				next := intervalFixtureWith(t, func(doc map[string]any) { doc["app"].(map[string]any)["version"] = "1.1.0" })
 				_, err = h.UpdateLocalPackage(hostTestContext(), UpdateLocalPackageRequest{PluginInstanceID: record.PluginInstanceID, ExpectedManagementRevision: record.ManagementRevision, PackageReader: bytes.NewReader(next), PackageSize: int64(len(next))})
 			}
 			if err != nil {
@@ -362,7 +362,7 @@ func TestIntervalLifecycleInvalidatesOldClaim(t *testing.T) {
 					t.Fatal(err)
 				}
 			case "update":
-				next := intervalFixtureWith(t, func(doc map[string]any) { doc["plugin"].(map[string]any)["version"] = "1.1.0" })
+				next := intervalFixtureWith(t, func(doc map[string]any) { doc["app"].(map[string]any)["version"] = "1.1.0" })
 				_, err := h.UpdateLocalPackage(hostTestContext(), UpdateLocalPackageRequest{PluginInstanceID: record.PluginInstanceID, ExpectedManagementRevision: record.ManagementRevision, PackageReader: bytes.NewReader(next), PackageSize: int64(len(next))})
 				if err != nil {
 					t.Fatal(err)

@@ -18,7 +18,7 @@ type Manifest struct {
 	DataUpgrade        *DataUpgradeSpec     `json:"data_upgrade,omitempty"`
 	SchemaVersion      string               `json:"schema_version"`
 	Publisher          Publisher            `json:"publisher"`
-	Plugin             Plugin               `json:"plugin"`
+	App                App                  `json:"app"`
 	API                PublicAPIRequirement `json:"api"`
 	Permissions        []PermissionID       `json:"permissions"`
 	Presentation       PresentationSpec     `json:"presentation"`
@@ -39,18 +39,18 @@ type Publisher struct {
 	DisplayName string `json:"display_name,omitempty"`
 }
 
-type Plugin struct {
-	PluginID    string `json:"plugin_id"`
+type App struct {
+	AppID       string `json:"app_id"`
 	DisplayName string `json:"display_name"`
 	Version     string `json:"version"`
 }
 
-func (m Manifest) PluginID() string {
-	return m.Plugin.PluginID
+func (m Manifest) AppID() string {
+	return m.App.AppID
 }
 
 func (m Manifest) Version() string {
-	return m.Plugin.Version
+	return m.App.Version
 }
 
 type CapabilityBinding struct {
@@ -332,20 +332,20 @@ func Validate(m Manifest) error {
 }
 
 func validate(m Manifest, retainedPreWeb bool) error {
-	if m.SchemaVersion != SchemaVersionV9 {
-		return ValidationError{Field: "schema_version", Message: "must be redevplugin.manifest.v9"}
+	if m.SchemaVersion != SchemaVersionV10 {
+		return ValidationError{Field: "schema_version", Message: "must be redevplugin.manifest.v10"}
 	}
 	if strings.TrimSpace(m.Publisher.PublisherID) == "" {
 		return ValidationError{Field: "publisher.publisher_id", Message: "is required"}
 	}
-	if strings.TrimSpace(m.Plugin.PluginID) == "" {
-		return ValidationError{Field: "plugin.plugin_id", Message: "is required"}
+	if strings.TrimSpace(m.App.AppID) == "" {
+		return ValidationError{Field: "app.app_id", Message: "is required"}
 	}
-	if strings.TrimSpace(m.Plugin.DisplayName) == "" {
-		return ValidationError{Field: "plugin.display_name", Message: "is required"}
+	if strings.TrimSpace(m.App.DisplayName) == "" {
+		return ValidationError{Field: "app.display_name", Message: "is required"}
 	}
-	if _, err := version.ParseSemVer(m.Plugin.Version); err != nil {
-		return ValidationError{Field: "plugin.version", Message: "must be a strict semantic version"}
+	if _, err := version.ParseSemVer(m.App.Version); err != nil {
+		return ValidationError{Field: "app.version", Message: "must be a strict semantic version"}
 	}
 	if _, err := normalizePublicAPI(m.API); err != nil {
 		return err
@@ -1071,7 +1071,7 @@ func DescriptorHashInput(m Manifest) ([]byte, error) {
 		DataUpgrade        *DataUpgradeSpec    `json:"data_upgrade,omitempty"`
 		SchemaVersion      string              `json:"schema_version"`
 		PublisherID        string              `json:"publisher_id"`
-		PluginID           string              `json:"plugin_id"`
+		AppID              string              `json:"app_id"`
 		Version            string              `json:"version"`
 		CapabilityBindings []CapabilityBinding `json:"capability_bindings"`
 		Methods            []MethodSpec        `json:"methods"`
@@ -1085,8 +1085,8 @@ func DescriptorHashInput(m Manifest) ([]byte, error) {
 		DataUpgrade:        m.DataUpgrade,
 		SchemaVersion:      m.SchemaVersion,
 		PublisherID:        m.Publisher.PublisherID,
-		PluginID:           m.Plugin.PluginID,
-		Version:            m.Plugin.Version,
+		AppID:              m.App.AppID,
+		Version:            m.App.Version,
 		CapabilityBindings: m.CapabilityBindings,
 		Methods:            methods,
 		Workers:            m.Workers,

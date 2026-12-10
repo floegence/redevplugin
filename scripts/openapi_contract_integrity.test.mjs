@@ -9,14 +9,14 @@ import { parse as parseYAML } from "yaml";
 const root = resolve(import.meta.dirname, "..");
 
 test("manifest scoped authorization uses explicit feature and Worker-only ceilings", async () => {
-  const schema = JSON.parse(await readFile(join(root, "spec/plugin/manifest-v9.schema.json"), "utf8"));
+  const schema = JSON.parse(await readFile(join(root, "spec/plugin/manifest-v10.schema.json"), "utf8"));
   const pin = JSON.parse(await readFile(join(root, "spec/plugin/host-capability-pin-v1.schema.json"), "utf8"));
   const ajv = new Ajv2020({ strict: false });
   ajv.addSchema(pin);
   const validate = ajv.compile(schema);
   const base = {
-    schema_version: "redevplugin.manifest.v9", publisher: { publisher_id: "example" },
-    plugin: { plugin_id: "com.example.scoped", display_name: "Scoped", version: "1.0.0" },
+    schema_version: "redevplugin.manifest.v10", publisher: { publisher_id: "example" },
+    app: { app_id: "com.example.scoped", display_name: "Scoped", version: "1.0.0" },
     api: { major: 1, required_features: ["authorization.scoped.v1"] }, permissions: ["fs.environment.read"],
     presentation: { locales: { default: "en-US" } },
     surfaces: [{ surface_id: "view", kind: "view", label: "View", entry: "ui/index.html", web: { root: "ui", spa: true }, required_methods: [] }],

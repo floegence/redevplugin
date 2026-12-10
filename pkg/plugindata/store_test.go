@@ -936,10 +936,10 @@ func putPluginWithManifest(t *testing.T, store registry.Store, instanceID string
 
 func putPluginWithContext(t *testing.T, ctx context.Context, store registry.Store, instanceID string, now time.Time, pluginManifest manifest.Manifest) registry.PluginRecord {
 	t.Helper()
-	pluginManifest.SchemaVersion = manifest.SchemaVersionV9
+	pluginManifest.SchemaVersion = manifest.SchemaVersionV10
 	pluginManifest.API.Major = 1
 	pluginManifest.Publisher.DisplayName = "Example"
-	pluginManifest.Plugin.DisplayName = "Example plugin"
+	pluginManifest.App.DisplayName = "Example app"
 	if pluginManifest.Presentation.DefaultLocale == "" {
 		pluginManifest.Presentation = manifest.PresentationSpec{
 			DefaultLocale: "en-US",
@@ -956,7 +956,7 @@ func putPluginWithContext(t *testing.T, ctx context.Context, store registry.Stor
 	record, err := store.PutPlugin(ctx, registry.PluginRecord{
 		PluginInstanceID:  instanceID,
 		PublisherID:       pluginManifest.Publisher.PublisherID,
-		PluginID:          pluginManifest.PluginID(),
+		PluginID:          pluginManifest.AppID(),
 		Version:           "1.0.0",
 		ActiveFingerprint: "sha256:" + instanceID,
 		PackageSourceProvenance: registry.PackageSourceProvenance{
@@ -984,9 +984,9 @@ func testManifest() manifest.Manifest {
 	files := int64(64)
 	dbFiles := int64(8)
 	return manifest.Manifest{
-		SchemaVersion: manifest.SchemaVersionV9,
+		SchemaVersion: manifest.SchemaVersionV10,
 		Publisher:     manifest.Publisher{PublisherID: "example"},
-		Plugin:        manifest.Plugin{PluginID: "com.example.notes", Version: "1.0.0"},
+		App:           manifest.App{AppID: "com.example.notes", Version: "1.0.0"},
 		Settings: &manifest.SettingsSpec{SchemaVersion: 1, Fields: []manifest.SettingFieldSpec{{
 			Key: "theme", Type: settings.FieldEnum, Scope: "user", Options: []manifest.SettingOptionSpec{{Value: "dark", Label: "Dark"}, {Value: "light", Label: "Light"}}, Default: "dark", Label: "Theme",
 		}}},
@@ -1001,9 +1001,9 @@ func testManifest() manifest.Manifest {
 func scopedTestManifest() manifest.Manifest {
 	files := int64(64)
 	return manifest.Manifest{
-		SchemaVersion: manifest.SchemaVersionV9,
+		SchemaVersion: manifest.SchemaVersionV10,
 		Publisher:     manifest.Publisher{PublisherID: "example"},
-		Plugin:        manifest.Plugin{PluginID: "com.example.scoped", Version: "1.0.0"},
+		App:           manifest.App{AppID: "com.example.scoped", Version: "1.0.0"},
 		Settings: &manifest.SettingsSpec{SchemaVersion: 1, Fields: []manifest.SettingFieldSpec{
 			{Key: "user_theme", Type: settings.FieldString, Scope: "user", Default: "default", Label: "User theme"},
 			{Key: "env_mode", Type: settings.FieldString, Scope: "environment", Default: "shared", Label: "Environment mode"},

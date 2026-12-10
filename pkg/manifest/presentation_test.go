@@ -27,7 +27,7 @@ func TestResolvePresentationMatchesSharedLocaleFixtures(t *testing.T) {
 	catalog := PresentationCatalog{DefaultLocale: fixture.DefaultLocale}
 	for _, locale := range fixture.AvailableLocales {
 		catalog.Locales = append(catalog.Locales, PresentationLocale{
-			Locale: locale, PluginName: locale, Summary: locale, Description: []string{locale}, Keywords: []string{locale},
+			Locale: locale, AppName: locale, Summary: locale, Description: []string{locale}, Keywords: []string{locale},
 			Surfaces: []ResolvedSurfacePresentation{}, Settings: []ResolvedSettingPresentation{},
 		})
 	}
@@ -54,8 +54,8 @@ func TestResolvePresentationUsesRFC4647ThenAuthorDefault(t *testing.T) {
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			resolved := ResolvePresentation(catalog, test.requested)
-			if resolved.ResolvedLocale != test.locale || resolved.PluginName != test.plugin {
-				t.Fatalf("ResolvePresentation() = locale %q plugin %q", resolved.ResolvedLocale, resolved.PluginName)
+			if resolved.ResolvedLocale != test.locale || resolved.AppName != test.plugin {
+				t.Fatalf("ResolvePresentation() = locale %q app %q", resolved.ResolvedLocale, resolved.AppName)
 			}
 		})
 	}
@@ -172,7 +172,7 @@ func TestPresentationCatalogKeepsSimplifiedAndTraditionalChineseIndependent(t *t
 
 func localizedPresentation(locale, name, summary string) PresentationLocalizationSpec {
 	return PresentationLocalizationSpec{
-		Locale: locale, PluginName: name, PublisherName: "示例", Summary: summary,
+		Locale: locale, AppName: name, PublisherName: "示例", Summary: summary,
 		Description: []string{summary}, Highlights: []string{summary}, Keywords: []string{name},
 		Surfaces: []LocalizedSurfacePresentation{{SurfaceID: "resources.view", Label: name}},
 		Settings: []LocalizedSettingPresentation{{
@@ -250,7 +250,7 @@ func TestPresentationArrayCatalogMatchesSharedFixture(t *testing.T) {
 	}
 	m := validManifest()
 	locale := expected.Locales[0]
-	m.Plugin.DisplayName = locale.PluginName
+	m.App.DisplayName = locale.AppName
 	m.Publisher.DisplayName = locale.PublisherName
 	m.Presentation.DefaultLocale = expected.DefaultLocale
 	m.Presentation.Summary = locale.Summary

@@ -61,7 +61,7 @@ type Artifact struct {
 	WorkspaceID   string                `json:"workspace_id"`
 	SourceSHA256  string                `json:"source_sha256"`
 	PackageSHA256 string                `json:"package_sha256"`
-	PluginID      string                `json:"plugin_id"`
+	AppID         string                `json:"app_id"`
 	Version       string                `json:"version"`
 	CreatedAt     time.Time             `json:"created_at"`
 	Stages        []authorproject.Stage `json:"stages"`
@@ -375,7 +375,7 @@ func (s *WorkspaceStore) get(ctx context.Context, owner Owner, id string) (Works
 	}
 	return w, nil
 }
-func (s *WorkspaceStore) Initialize(ctx context.Context, owner Owner, id, pluginID, name, template string) (TemplateResult, error) {
+func (s *WorkspaceStore) Initialize(ctx context.Context, owner Owner, id, slug, name, template string) (TemplateResult, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if !owner.valid() || !workspaceIDPattern.MatchString(id) {
@@ -387,8 +387,8 @@ func (s *WorkspaceStore) Initialize(ctx context.Context, owner Owner, id, plugin
 	}
 	// Reject malformed input before reserving the durable initialization identity.
 	// The same complete template preparation is used by the standalone initializer.
-	pluginID, name = strings.TrimSpace(pluginID), strings.TrimSpace(name)
-	files, err := templateFiles(pluginID, name, template)
+	slug, name = strings.TrimSpace(slug), strings.TrimSpace(name)
+	files, err := templateFiles(slug, name, template)
 	if err != nil {
 		return TemplateResult{}, err
 	}
@@ -408,16 +408,16 @@ func (s *WorkspaceStore) Initialize(ctx context.Context, owner Owner, id, plugin
 		if len(entries) != 0 {
 			return TemplateResult{}, ErrWorkspaceConflict
 		}
-		if _, err = s.db.ExecContext(ctx, "INSERT INTO initializations VALUES(?,?,?,?,'building')", id, pluginID, name, template); err != nil {
+		if _, err = s.db.ExecContext(ctx, "INSERT INTO initializations VALUES(?,?,?,?,'building')", id, slug, name, template); err != nil {
 			return TemplateResult{}, err
 		}
 		stage = "building"
 	} else if err != nil {
 		return TemplateResult{}, err
-	} else if savedID != pluginID || savedName != name || savedTemplate != template {
+	} else if savedID != slug || savedName != name || savedTemplate != template {
 		return TemplateResult{}, ErrWorkspaceConflict
 	}
-	result := TemplateResult{OK: true, Kind: "plugin_scaffold", PluginID: pluginID, Version: "0.1.0", OutputDir: w.SourceDirectory, Files: []string{}}
+	result := TemplateResult{OK: true, Kind: "app_scaffold", AppID: slug, Version: "0.1.0", OutputDir: w.SourceDirectory, Files: []string{}}
 	if stage == "complete" {
 		return result, nil
 	}
@@ -425,7 +425,7 @@ func (s *WorkspaceStore) Initialize(ctx context.Context, owner Owner, id, plugin
 		if err = s.files.RemoveAll(staged); err != nil {
 			return result, err
 		}
-		result, err = writeTemplateFiles(pluginID, filepath.Join(s.root, staged), files)
+		result, err = writeTemplateFiles(slug, filepath.Join(s.root, staged), files)
 		if err != nil {
 			return result, err
 		}
@@ -643,7 +643,7 @@ func (s *WorkspaceStore) saveArtifact(ctx context.Context, w Workspace, result a
 	if count >= 256 {
 		return Artifact{}, errors.New("author artifact capacity reached; create a new workspace")
 	}
-	a := Artifact{ID: "artifact_" + rand.Text(), WorkspaceID: w.ID, SourceSHA256: result.SourceHash, PackageSHA256: result.Package.PackageHash, PluginID: result.Package.Manifest.PluginID(), Version: result.Package.Manifest.Version(), CreatedAt: time.Now().UTC(), Stages: result.Stages}
+	a := Artifact{ID: "artifact_" + rand.Text(), WorkspaceID: w.ID, SourceSHA256: result.SourceHash, PackageSHA256: result.Package.PackageHash, AppID: result.Package.Manifest.AppID(), Version: result.Package.Manifest.Version(), CreatedAt: time.Now().UTC(), Stages: result.Stages}
 	dir := filepath.Join("projects", w.ID, "artifacts")
 	if err := s.files.MkdirAll(dir, 0700); err != nil {
 		return Artifact{}, err
@@ -670,7 +670,7 @@ func (s *WorkspaceStore) saveArtifact(ctx context.Context, w Workspace, result a
 	if err != nil {
 		return Artifact{}, err
 	}
-	_, err = s.db.ExecContext(ctx, "INSERT INTO artifacts VALUES(?,?,?,?,?,?,?,?)", a.ID, a.WorkspaceID, a.SourceSHA256, a.PackageSHA256, a.PluginID, a.Version, a.CreatedAt.UnixNano(), string(stages))
+	_, err = s.db.ExecContext(ctx, "INSERT INTO artifacts VALUES(?,?,?,?,?,?,?,?)", a.ID, a.WorkspaceID, a.SourceSHA256, a.PackageSHA256, a.AppID, a.Version, a.CreatedAt.UnixNano(), string(stages))
 	return a, err
 }
 func (s *WorkspaceStore) ListArtifacts(ctx context.Context, owner Owner, id string) ([]Artifact, error) {
@@ -693,7 +693,7 @@ func (s *WorkspaceStore) listArtifacts(ctx context.Context, owner Owner, id stri
 		var created int64
 		var stages string
 		a.WorkspaceID = id
-		if err = rows.Scan(&a.ID, &a.SourceSHA256, &a.PackageSHA256, &a.PluginID, &a.Version, &created, &stages); err != nil {
+		if err = rows.Scan(&a.ID, &a.SourceSHA256, &a.PackageSHA256, &a.AppID, &a.Version, &created, &stages); err != nil {
 			return nil, err
 		}
 		if err = json.Unmarshal([]byte(stages), &a.Stages); err != nil {
@@ -749,7 +749,7 @@ func (s *WorkspaceStore) ReadArtifact(ctx context.Context, owner Owner, workspac
 		if err != nil {
 			return Artifact{}, nil, err
 		}
-		if pkg.PackageHash != a.PackageSHA256 || pkg.Manifest.PluginID() != a.PluginID || pkg.Manifest.Version() != a.Version {
+		if pkg.PackageHash != a.PackageSHA256 || pkg.Manifest.AppID() != a.AppID || pkg.Manifest.Version() != a.Version {
 			return Artifact{}, nil, ErrWorkspaceConflict
 		}
 		return a, raw, nil

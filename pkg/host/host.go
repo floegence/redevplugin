@@ -784,7 +784,7 @@ type CallMethodResult struct {
 
 type IntentRecord struct {
 	SurfaceID         string                       `json:"surface_id,omitempty"`
-	PluginID          string                       `json:"plugin_id"`
+	PluginID          string                       `json:"app_id"`
 	PluginInstanceID  string                       `json:"plugin_instance_id"`
 	PublisherID       string                       `json:"publisher_id"`
 	DisplayName       string                       `json:"display_name"`
@@ -2671,7 +2671,7 @@ func (h *Host) ListIntents(ctx context.Context, req ListIntentsRequest) ([]Inten
 				PluginID:          record.PluginID,
 				PluginInstanceID:  record.PluginInstanceID,
 				PublisherID:       record.PublisherID,
-				DisplayName:       record.Manifest.Plugin.DisplayName,
+				DisplayName:       record.Manifest.App.DisplayName,
 				Version:           record.Version,
 				ActiveFingerprint: record.ActiveFingerprint,
 				IntentID:          intent.IntentID,
@@ -3022,7 +3022,7 @@ func (h *Host) installResolvedPackage(ctx context.Context, pkg pluginpkg.Package
 	if err := h.preflightWorkerRuntime(ctx, registry.PluginRecord{Manifest: pkg.Manifest}); err != nil {
 		return registry.PluginRecord{}, err
 	}
-	auditMutation, err := h.beginSecurityMutation(ctx, AuditEvent{Type: "plugin.installed", PluginID: pkg.Manifest.PluginID(), PluginInstanceID: pluginInstanceID})
+	auditMutation, err := h.beginSecurityMutation(ctx, AuditEvent{Type: "plugin.installed", PluginID: pkg.Manifest.AppID(), PluginInstanceID: pluginInstanceID})
 	if err != nil {
 		return registry.PluginRecord{}, err
 	}
@@ -3375,7 +3375,7 @@ func packageRecord(pkg pluginpkg.Package, instanceID string, metadata map[string
 	return registry.PluginRecord{
 		PluginInstanceID:        instanceID,
 		PublisherID:             pkg.Manifest.Publisher.PublisherID,
-		PluginID:                pkg.Manifest.PluginID(),
+		PluginID:                pkg.Manifest.AppID(),
 		Version:                 pkg.Manifest.Version(),
 		ActiveFingerprint:       activeFingerprintForPackage(pkg, instanceID, capabilityPins),
 		PackageHash:             pkg.PackageHash,
@@ -3399,7 +3399,7 @@ func activeFingerprintForPackage(pkg pluginpkg.Package, instanceID string, capab
 		"redevplugin.active_fingerprint.v1",
 		instanceID,
 		pkg.Manifest.Publisher.PublisherID,
-		pkg.Manifest.PluginID(),
+		pkg.Manifest.AppID(),
 		pkg.Manifest.Version(),
 		pkg.PackageHash,
 		pkg.ManifestHash,

@@ -20,7 +20,7 @@ func TestPublicPresentationWireUsesEmptyArrays(t *testing.T) {
 				DefaultLocale: "en-US",
 				Summary:       "Summary",
 				Localizations: []manifest.PresentationLocalizationSpec{{
-					Locale: "fr-FR", PluginName: "Plugin", Summary: "Resume",
+					Locale: "fr-FR", AppName: "Plugin", Summary: "Resume",
 					Settings: []manifest.LocalizedSettingPresentation{{Key: "mode", Label: "Mode"}},
 				}},
 			}),
@@ -28,7 +28,7 @@ func TestPublicPresentationWireUsesEmptyArrays(t *testing.T) {
 				"default_locale":"en-US","summary":"Summary",
 				"description":[],"highlights":[],"keywords":[],
 				"localizations":[{
-					"locale":"fr-FR","plugin_name":"Plugin","summary":"Resume",
+					"locale":"fr-FR","app_name":"Plugin","summary":"Resume",
 					"description":[],"highlights":[],"keywords":[],"surfaces":[],
 					"settings":[{"key":"mode","label":"Mode","options":[]}]
 				}]
@@ -39,14 +39,14 @@ func TestPublicPresentationWireUsesEmptyArrays(t *testing.T) {
 			value: publicPresentationCatalog(manifest.PresentationCatalog{
 				DefaultLocale: "en-US",
 				Locales: []manifest.PresentationLocale{{
-					Locale: "en-US", PluginName: "Plugin", Summary: "Summary",
+					Locale: "en-US", AppName: "Plugin", Summary: "Summary",
 					Settings: []manifest.ResolvedSettingPresentation{{Key: "mode", Label: "Mode"}},
 				}},
 			}),
 			expected: `{
 				"default_locale":"en-US",
 				"locales":[{
-					"locale":"en-US","plugin_name":"Plugin","summary":"Summary",
+					"locale":"en-US","app_name":"Plugin","summary":"Summary",
 					"description":[],"highlights":[],"keywords":[],"surfaces":[],
 					"settings":[{"key":"mode","label":"Mode","options":[]}]
 				}]

@@ -79,7 +79,7 @@ export GOWORK=off
     import assert from "node:assert/strict";
     import { readFileSync } from "node:fs";
     const inspected = JSON.parse(readFileSync(0, "utf8"));
-    assert.equal(inspected.plugin_id, "com.example.minimal");
+    assert.equal(inspected.app_id, "com.example.minimal");
     for (const field of ["package_sha256", "manifest_sha256", "entries_sha256", "presentation_sha256", "contract_set_sha256"]) {
       assert.match(inspected[field], /^sha256:[0-9a-f]{64}$/);
     }

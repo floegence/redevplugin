@@ -21,7 +21,7 @@ type ExternalPackageInspection struct {
 	ExpiresAt            time.Time                        `json:"expires_at"`
 	Intent               ExternalPackageIntent            `json:"intent"`
 	PublisherID          string                           `json:"publisher_id"`
-	PluginID             string                           `json:"plugin_id"`
+	AppID                string                           `json:"app_id"`
 	Version              string                           `json:"version"`
 	Presentation         manifest.PresentationCatalog     `json:"presentation"`
 	PresentationSHA256   string                           `json:"presentation_sha256"`

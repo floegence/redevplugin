@@ -2,7 +2,10 @@ package manifest
 
 import "errors"
 
-const SchemaVersionV9 = "redevplugin.manifest.v9"
+const (
+	SchemaVersionV9  = "redevplugin.manifest.v9"
+	SchemaVersionV10 = "redevplugin.manifest.v10"
+)
 
 type FeatureID string
 type PermissionID string

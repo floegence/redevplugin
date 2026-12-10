@@ -20,7 +20,7 @@ test("resolvePresentation matches the shared RFC 4647 fixtures without an Englis
       default_locale: fixture.default_locale,
       locales: fixture.available_locales.map((locale) => ({
         locale,
-        plugin_name: locale,
+        app_name: locale,
         summary: locale,
         description: [locale],
         highlights: [],
@@ -43,7 +43,7 @@ test("resolvePresentation returns a detached resolved projection", () => {
       default_locale: "en-US",
       locales: [{
         locale: "en-US",
-        plugin_name: "Example",
+        app_name: "Example",
         summary: "Example",
         description: ["Original"],
         highlights: [],
@@ -66,5 +66,5 @@ test("resolvePresentation consumes the shared empty-array catalog without null a
     assert.deepEqual(resolved.highlights, []);
     assert.deepEqual(resolved.surfaces, []);
     assert.deepEqual(resolved.settings[0]?.options, []);
-    assert.equal(resolved.plugin_name, "Example");
+    assert.equal(resolved.app_name, "Example");
 });

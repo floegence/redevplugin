@@ -70,7 +70,7 @@ func TestExternalPackageUploadInspectInstallAndUpdate(t *testing.T) {
 	listed := externalPackageRequest(t, handler, "/_redevplugin/api/plugins/external-packages/install-operations/list", map[string]any{"limit": 1}, http.StatusOK)
 	var receipts host.InspectedInstallList
 	decodeExternalPackageData(t, listed, &receipts)
-	if len(receipts.Operations) != 1 || receipts.NextCursor != 0 || receipts.Operations[0].RequestID != operation.RequestID || receipts.Operations[0].PluginID != inspection.PluginID {
+	if len(receipts.Operations) != 1 || receipts.NextCursor != 0 || receipts.Operations[0].RequestID != operation.RequestID || receipts.Operations[0].AppID != inspection.AppID {
 		t.Fatalf("installation list lost receipt identity: %+v", receipts)
 	}
 	externalPackageRequest(t, handler, "/_redevplugin/api/plugins/external-packages/install-operations/list", map[string]any{"limit": 501}, http.StatusBadRequest)
@@ -336,8 +336,8 @@ type repositoryQueryTransport func(*http.Request) (*http.Response, error)
 
 func (f repositoryQueryTransport) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
 
-func TestRepositoryPluginQueryUsesPlatformIndexAndHostSelection(t *testing.T) {
-	index := `{"schema_version":"redevplugin.repository-index.v1","targets":[{"ecosystem":"redevplugin","host":"redeven","plugins":[{"slug":"zulu","path":"zulu","manifest":"manifest.json","release":{"tag_template":"zulu-v{version}","package_asset_template":"plugin.redevplugin"}},{"slug":"alpha","path":"alpha","manifest":"manifest.json","release":{"tag_template":"alpha-v{version}","package_asset_template":"plugin.redevplugin"}}]}]}`
+func TestRepositoryAppQueryUsesPlatformIndexAndHostSelection(t *testing.T) {
+	index := `{"schema_version":"redevplugin.repository-index.v2","targets":[{"ecosystem":"redevplugin","host":"redeven","apps":[{"slug":"zulu","path":"zulu","manifest":"manifest.json","release":{"tag_template":"zulu-v{version}","package_asset_template":"plugin.redevplugin"}},{"slug":"alpha","path":"alpha","manifest":"manifest.json","release":{"tag_template":"alpha-v{version}","package_asset_template":"plugin.redevplugin"}}]}]}`
 	sha := strings.Repeat("a", 40)
 	calls := 0
 	module := newHTTPExternalPackageModule(t)
@@ -364,11 +364,12 @@ func TestRepositoryPluginQueryUsesPlatformIndexAndHostSelection(t *testing.T) {
 		return &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": []string{"application/json"}}, Body: io.NopCloser(strings.NewReader(body))}, nil
 	})
 	handler := mustNewHandler(t, newHTTPTestHostWithOptions(t, httpTestHostOptions{external: module}), allowHTTPTestGuard())
-	path := "/_redevplugin/api/plugins/repository/plugins/query"
+	externalPackageRequest(t, handler, "/_redevplugin/api/plugins/repository/plugins/query", map[string]any{"url": "https://github.com/example/plugins", "host": "redeven"}, http.StatusNotFound)
+	path := "/_redevplugin/api/apps/repository/query"
 	raw := externalPackageRequest(t, handler, path, map[string]any{"url": "https://github.com/example/plugins", "host": "redeven"}, http.StatusOK)
-	var result []repositoryindex.Plugin
+	var result []repositoryindex.App
 	decodeExternalPackageData(t, raw, &result)
-	if len(result) != 2 || result[0].PluginID != "github.repo.1.alpha" || result[1].PluginID != "github.repo.1.zulu" || calls != 3 {
+	if len(result) != 2 || result[0].AppID != "github.repo.1.alpha" || result[1].AppID != "github.repo.1.zulu" || calls != 3 {
 		t.Fatalf("repository selection: %+v calls=%d", result, calls)
 	}
 	raw = externalPackageRequest(t, handler, path, map[string]any{"url": "https://github.com/example/plugins", "host": "another-host"}, http.StatusOK)
@@ -376,7 +377,7 @@ func TestRepositoryPluginQueryUsesPlatformIndexAndHostSelection(t *testing.T) {
 	if len(result) != 0 {
 		t.Fatal("returned plugins for another host")
 	}
-	index = strings.ReplaceAll(index, `"slug":"alpha"`, `"slug":"alpha","plugin_id":"github.repo.2.alpha"`)
+	index = strings.ReplaceAll(index, `"slug":"alpha"`, `"slug":"alpha","app_id":"github.repo.2.alpha"`)
 	externalPackageRequest(t, handler, path, map[string]any{"url": "https://github.com/example/plugins", "host": "redeven"}, http.StatusBadRequest)
 	before := calls
 	externalPackageRequest(t, handler, path, map[string]any{"url": "https://example.com/example/plugins"}, http.StatusBadRequest)

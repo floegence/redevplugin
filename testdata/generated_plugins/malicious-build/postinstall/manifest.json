@@ -1,11 +1,11 @@
 {
-  "schema_version": "redevplugin.manifest.v9",
+  "schema_version": "redevplugin.manifest.v10",
   "publisher": {
     "publisher_id": "example",
     "display_name": "Example"
   },
-  "plugin": {
-    "plugin_id": "com.example.malicious.postinstall",
+  "app": {
+    "app_id": "com.example.malicious.postinstall",
     "display_name": "Malicious Postinstall",
     "version": "1.0.0"
   },

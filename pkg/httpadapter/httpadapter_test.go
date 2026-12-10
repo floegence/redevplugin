@@ -1609,7 +1609,7 @@ func TestHandlerInstallMapsPackageValidationErrorDetails(t *testing.T) {
 			wantCode:    security.ErrManifestInvalid,
 			wantReason:  "manifest_field",
 			wantPath:    "manifest.json",
-			wantPointer: "/plugin/version",
+			wantPointer: "/app/version",
 		},
 		{
 			name: "path forbidden",
@@ -4597,10 +4597,10 @@ func httpVersionedFixtureManifestJSON(version string, title string) string {
 		title = "HTTP"
 	}
 	return `{
-		"schema_version": "redevplugin.manifest.v9",
+		"schema_version": "redevplugin.manifest.v10",
 		"publisher": {"publisher_id": "example", "display_name": "Example"},
-		"plugin": {
-			"plugin_id": "com.example.http",
+		"app": {
+			"app_id": "com.example.http",
 			"display_name": ` + strconv.Quote(title) + `,
 			"version": ` + strconv.Quote(version) + `
 		},
@@ -4615,10 +4615,10 @@ func httpVersionedFixtureManifestJSON(version string, title string) string {
 
 func httpStorageFixtureManifestJSON() string {
 	return `{
-		"schema_version": "redevplugin.manifest.v9",
+		"schema_version": "redevplugin.manifest.v10",
 		"publisher": {"publisher_id": "example", "display_name": "Example"},
-		"plugin": {
-			"plugin_id": "com.example.http.storage",
+		"app": {
+			"app_id": "com.example.http.storage",
 			"display_name": "HTTP Storage",
 			"version": "1.0.0"
 		},
@@ -4644,10 +4644,10 @@ func httpStorageFixtureManifestJSON() string {
 
 func httpRPCFixtureManifestJSON() string {
 	return `{
-		"schema_version": "redevplugin.manifest.v9",
+		"schema_version": "redevplugin.manifest.v10",
 		"publisher": {"publisher_id": "example", "display_name": "Example"},
-		"plugin": {
-			"plugin_id": "com.example.http.rpc",
+		"app": {
+			"app_id": "com.example.http.rpc",
 			"display_name": "HTTP RPC",
 			"version": "1.0.0"
 		},
@@ -4671,10 +4671,10 @@ func httpRPCFixtureManifestJSON() string {
 
 func httpDangerousRPCFixtureManifestJSON() string {
 	return `{
-		"schema_version": "redevplugin.manifest.v9",
+		"schema_version": "redevplugin.manifest.v10",
 		"publisher": {"publisher_id": "example", "display_name": "Example"},
-		"plugin": {
-			"plugin_id": "com.example.http.danger",
+		"app": {
+			"app_id": "com.example.http.danger",
 			"display_name": "HTTP Danger",
 			"version": "1.0.0"
 		},
@@ -4698,10 +4698,10 @@ func httpDangerousRPCFixtureManifestJSON() string {
 
 func httpOperationRPCFixtureManifestJSON() string {
 	return `{
-		"schema_version": "redevplugin.manifest.v9",
+		"schema_version": "redevplugin.manifest.v10",
 		"publisher": {"publisher_id": "example", "display_name": "Example"},
-		"plugin": {
-			"plugin_id": "com.example.http.operation",
+		"app": {
+			"app_id": "com.example.http.operation",
 			"display_name": "HTTP Operation",
 			"version": "1.0.0"
 		},
@@ -4725,10 +4725,10 @@ func httpOperationRPCFixtureManifestJSON() string {
 
 func httpCoreActionFixtureManifestJSON() string {
 	return `{
-		"schema_version": "redevplugin.manifest.v9",
+		"schema_version": "redevplugin.manifest.v10",
 		"publisher": {"publisher_id": "example", "display_name": "Example"},
-		"plugin": {
-			"plugin_id": "com.example.http.core",
+		"app": {
+			"app_id": "com.example.http.core",
 			"display_name": "HTTP Core Action",
 			"version": "1.0.0"
 		},
@@ -4761,10 +4761,10 @@ func httpCoreActionFixtureManifestJSON() string {
 
 func httpSettingsFixtureManifestJSON() string {
 	return `{
-		"schema_version": "redevplugin.manifest.v9",
+		"schema_version": "redevplugin.manifest.v10",
 		"publisher": {"publisher_id": "example", "display_name": "Example"},
-		"plugin": {
-			"plugin_id": "com.example.http.settings",
+		"app": {
+			"app_id": "com.example.http.settings",
 			"display_name": "HTTP Settings",
 			"version": "1.0.0"
 		},
@@ -4787,10 +4787,10 @@ func httpSettingsFixtureManifestJSON() string {
 
 func httpBlockedNetworkFixtureManifestJSON() string {
 	return `{
-		"schema_version": "redevplugin.manifest.v9",
+		"schema_version": "redevplugin.manifest.v10",
 		"publisher": {"publisher_id": "example", "display_name": "Example"},
-		"plugin": {
-			"plugin_id": "com.example.http.network",
+		"app": {
+			"app_id": "com.example.http.network",
 			"display_name": "HTTP Network",
 			"version": "1.0.0"
 		},

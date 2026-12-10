@@ -2,4 +2,4 @@
 
 package version
 
-const developmentPlatformVersion = "3.46.0"
+const developmentPlatformVersion = "3.47.0"

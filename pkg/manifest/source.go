@@ -11,7 +11,7 @@ import (
 )
 
 // SourceSchemaVersion identifies author input, never an installable package.
-const SourceSchemaVersion = "redevplugin.source.v1"
+const SourceSchemaVersion = "redevplugin.source.v2"
 
 // CompileSource generates the package manifest before bindings, build and hashing.
 // Identity is provided by the publishing context, never by the source document.
@@ -27,22 +27,22 @@ func CompileSource(raw []byte, identity pluginidentity.Identity) (Manifest, []by
 	}
 	var schema string
 	if err = json.Unmarshal(doc["schema_version"], &schema); err != nil || schema != SourceSchemaVersion {
-		return Manifest{}, nil, errors.New("expected redevplugin.source.v1 author manifest")
+		return Manifest{}, nil, errors.New("expected redevplugin.source.v2 author manifest")
 	}
-	var plugin map[string]json.RawMessage
-	if err = json.Unmarshal(doc["plugin"], &plugin); err != nil || plugin == nil {
-		return Manifest{}, nil, errors.New("source plugin must be an object")
+	var app map[string]json.RawMessage
+	if err = json.Unmarshal(doc["app"], &app); err != nil || app == nil {
+		return Manifest{}, nil, errors.New("source app must be an object")
 	}
-	for key := range plugin {
+	for key := range app {
 		switch key {
 		case "slug", "display_name", "version":
 		default:
-			return Manifest{}, nil, errors.New("source plugin accepts only slug, display_name and version")
+			return Manifest{}, nil, errors.New("source app accepts only slug, display_name and version")
 		}
 	}
 	var slug string
-	if err = json.Unmarshal(plugin["slug"], &slug); err != nil {
-		return Manifest{}, nil, errors.New("plugin.slug is required")
+	if err = json.Unmarshal(app["slug"], &slug); err != nil {
+		return Manifest{}, nil, errors.New("app.slug is required")
 	}
 	if err = pluginidentity.ValidateSlug(slug); err != nil {
 		return Manifest{}, nil, err
@@ -58,27 +58,27 @@ func CompileSource(raw []byte, identity pluginidentity.Identity) (Manifest, []by
 			return Manifest{}, nil, errors.New("source publisher accepts display_name only; identity is generated")
 		}
 	}
-	if identity.PluginID == "" && identity.PublisherID == "" {
-		identity = pluginidentity.Identity{PublisherID: "local.generated", PluginID: slug}
+	if identity.AppID == "" && identity.PublisherID == "" {
+		identity = pluginidentity.Identity{PublisherID: "local.generated", AppID: slug}
 	}
-	if identity.PluginID == "" || identity.PublisherID == "" {
+	if identity.AppID == "" || identity.PublisherID == "" {
 		return Manifest{}, nil, errors.New("complete generated identity is required")
 	}
 	// The only supported publication namespace is the verified GitHub repository.
-	if identity.PublisherID != "local.generated" || identity.PluginID != slug {
+	if identity.PublisherID != "local.generated" || identity.AppID != slug {
 		expectedSuffix := "." + slug
-		if !bytes.HasSuffix([]byte(identity.PluginID), []byte(expectedSuffix)) {
-			return Manifest{}, nil, errors.New("generated identity does not match plugin.slug")
+		if !bytes.HasSuffix([]byte(identity.AppID), []byte(expectedSuffix)) {
+			return Manifest{}, nil, errors.New("generated identity does not match app.slug")
 		}
 		if err = pluginidentity.Validate(identity); err != nil {
 			return Manifest{}, nil, err
 		}
 	}
-	delete(plugin, "slug")
-	plugin["plugin_id"], _ = json.Marshal(identity.PluginID)
+	delete(app, "slug")
+	app["app_id"], _ = json.Marshal(identity.AppID)
 	publisher["publisher_id"], _ = json.Marshal(identity.PublisherID)
-	doc["schema_version"], _ = json.Marshal(SchemaVersionV9)
-	doc["plugin"], _ = json.Marshal(plugin)
+	doc["schema_version"], _ = json.Marshal(SchemaVersionV10)
+	doc["app"], _ = json.Marshal(app)
 	doc["publisher"], _ = json.Marshal(publisher)
 	built, err := json.Marshal(doc)
 	if err != nil {
@@ -120,18 +120,18 @@ func AuthorSource(raw []byte, slug string) ([]byte, error) {
 	if err = json.Unmarshal(canonical, &doc); err != nil {
 		return nil, err
 	}
-	var plugin, publisher map[string]json.RawMessage
-	if err = json.Unmarshal(doc["plugin"], &plugin); err != nil {
+	var app, publisher map[string]json.RawMessage
+	if err = json.Unmarshal(doc["app"], &app); err != nil {
 		return nil, err
 	}
 	if err = json.Unmarshal(doc["publisher"], &publisher); err != nil {
 		return nil, err
 	}
-	delete(plugin, "plugin_id")
+	delete(app, "app_id")
 	delete(publisher, "publisher_id")
-	plugin["slug"], _ = json.Marshal(slug)
+	app["slug"], _ = json.Marshal(slug)
 	doc["schema_version"], _ = json.Marshal(SourceSchemaVersion)
-	doc["plugin"], _ = json.Marshal(plugin)
+	doc["app"], _ = json.Marshal(app)
 	doc["publisher"], _ = json.Marshal(publisher)
 	source, err := json.Marshal(doc)
 	if err != nil {

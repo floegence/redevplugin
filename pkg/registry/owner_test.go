@@ -59,7 +59,7 @@ func TestStoreIsolatesEnvironmentOwners(t *testing.T) {
 			}
 			record.Version = "2.0.0"
 			record.ActiveFingerprint = "sha256:shared-b"
-			record.Manifest.Plugin.Version = "2.0.0"
+			record.Manifest.App.Version = "2.0.0"
 			storedB, err := store.PutPlugin(environmentB, record, PutOptions{Now: time.Date(2026, 7, 18, 0, 0, 1, 0, time.UTC)})
 			if err != nil {
 				t.Fatal(err)

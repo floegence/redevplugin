@@ -81,7 +81,7 @@ func (p *Project) Build(ctx context.Context, options PipelineOptions) (result Pi
 		if failure != nil {
 			return failure
 		}
-		if options.Identity.PluginID != "" || options.Identity.PublisherID != "" {
+		if options.Identity.AppID != "" || options.Identity.PublisherID != "" {
 			_, source, failure = manifest.CompileSource(source, options.Identity)
 		} else {
 			_, source, failure = manifest.DecodeAuthorCanonical(bytes.NewReader(source))

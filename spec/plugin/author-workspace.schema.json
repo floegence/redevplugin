@@ -51,7 +51,7 @@
         "workspace_id",
         "source_sha256",
         "package_sha256",
-        "plugin_id",
+        "app_id",
         "version",
         "created_at",
         "stages"
@@ -73,7 +73,7 @@
           "type": "string",
           "pattern": "^sha256:[0-9a-f]{64}$"
         },
-        "plugin_id": {
+        "app_id": {
           "type": "string",
           "minLength": 1
         },

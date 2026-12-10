@@ -21,6 +21,7 @@ import (
 
 func TestIntervalThroughBuiltRustRuntime(t *testing.T) {
 	root := findRepoRootForHostTest(t)
+	targetDir := hostRuntimeCargoTargetDir(root)
 	for _, args := range [][]string{{"build", "-p", "redevplugin-runtime"}, {"build", "-p", "redevplugin-interval-test-worker", "--target", "wasm32-unknown-unknown", "--release"}} {
 		command := exec.Command("cargo", args...)
 		command.Dir = root
@@ -28,11 +29,11 @@ func TestIntervalThroughBuiltRustRuntime(t *testing.T) {
 			t.Fatalf("build: %v\n%s", err, output)
 		}
 	}
-	runtimePath := filepath.Join(root, "target/debug/redevplugin-runtime")
+	runtimePath := filepath.Join(targetDir, "debug/redevplugin-runtime")
 	if runtime.GOOS == "windows" {
 		runtimePath += ".exe"
 	}
-	wasm, err := os.ReadFile(filepath.Join(root, "target/wasm32-unknown-unknown/release/redevplugin_interval_test_worker.wasm"))
+	wasm, err := os.ReadFile(filepath.Join(targetDir, "wasm32-unknown-unknown/release/redevplugin_interval_test_worker.wasm"))
 	if err != nil {
 		t.Fatal(err)
 	}

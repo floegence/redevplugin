@@ -1,5 +1,5 @@
-// Package repositoryindex parses the host-neutral repository discovery contract.
-// It deliberately does not search GitHub, execute repository code, or execute plugins.
+// Package repositoryindex parses the host-neutral app discovery contract.
+// It deliberately does not search GitHub, execute repository code, or execute apps.
 package repositoryindex
 
 import (
@@ -23,11 +23,11 @@ import (
 )
 
 const (
-	SchemaVersion = "redevplugin.repository-index.v1"
+	SchemaVersion = "redevplugin.repository-index.v2"
 	IndexPath     = ".redevplugin/index.json"
 	MaxBytes      = 256 << 10
 	MaxTargets    = 32
-	MaxPlugins    = 256
+	MaxApps       = 256
 )
 
 var (
@@ -46,14 +46,15 @@ type Index struct {
 }
 
 type Target struct {
-	Ecosystem string   `json:"ecosystem"`
-	Host      string   `json:"host"`
-	Plugins   []Plugin `json:"plugins"`
+	Ecosystem string `json:"ecosystem"`
+	Host      string `json:"host"`
+	Apps      []App  `json:"apps"`
 }
 
-type Plugin struct {
-	Slug     string   `json:"slug"`
-	PluginID string   `json:"plugin_id,omitempty"`
+type App struct {
+	Slug string `json:"slug"`
+	// AppID is populated only after the source repository identity is observed.
+	AppID    string   `json:"app_id,omitempty"`
 	Path     string   `json:"path"`
 	Manifest string   `json:"manifest"`
 	Release  *Release `json:"release,omitempty"`
@@ -66,7 +67,7 @@ type Release struct {
 
 type Entry struct {
 	Target Target `json:"-"`
-	Plugin Plugin `json:"plugin"`
+	App    App    `json:"app"`
 }
 
 type Repository struct {
@@ -139,8 +140,8 @@ func Load(root string) (Repository, error) {
 	}
 	repo := Repository{Root: absolute, Index: index, Canonical: canonical, SHA256: sha256Hex(canonical), RawSHA256: sha256Hex(raw)}
 	for _, target := range index.Targets {
-		for _, plugin := range target.Plugins {
-			repo.Entries = append(repo.Entries, Entry{Target: target, Plugin: plugin})
+		for _, app := range target.Apps {
+			repo.Entries = append(repo.Entries, Entry{Target: target, App: app})
 		}
 	}
 	return repo, nil
@@ -154,8 +155,8 @@ func Validate(value Index) error {
 		return fmt.Errorf("targets must contain between 1 and %d items", MaxTargets)
 	}
 	seenTargets := make(map[string]struct{}, len(value.Targets))
-	pluginCount := 0
-	byID := map[string]Plugin{}
+	appCount := 0
+	bySlug := map[string]App{}
 	byTag := map[string]string{}
 	for targetIndex, target := range value.Targets {
 		if target.Ecosystem != "redevplugin" || !identifierPattern.MatchString(target.Host) {
@@ -166,49 +167,49 @@ func Validate(value Index) error {
 			return fmt.Errorf("targets[%d] duplicates ecosystem and host", targetIndex)
 		}
 		seenTargets[targetKey] = struct{}{}
-		if len(target.Plugins) == 0 || len(target.Plugins) > MaxPlugins {
-			return fmt.Errorf("targets[%d].plugins must be non-empty and bounded", targetIndex)
+		if len(target.Apps) == 0 || len(target.Apps) > MaxApps {
+			return fmt.Errorf("targets[%d].apps must be non-empty and bounded", targetIndex)
 		}
-		seenIDs := make(map[string]struct{}, len(target.Plugins))
-		for pluginIndex, plugin := range target.Plugins {
-			pluginCount++
-			if pluginCount > MaxPlugins {
-				return fmt.Errorf("repository index contains more than %d plugins", MaxPlugins)
+		seenSlugs := make(map[string]struct{}, len(target.Apps))
+		for appIndex, app := range target.Apps {
+			appCount++
+			if appCount > MaxApps {
+				return fmt.Errorf("repository index contains more than %d apps", MaxApps)
 			}
-			if pluginidentity.ValidateSlug(plugin.Slug) != nil {
-				return fmt.Errorf("targets[%d].plugins[%d].slug is invalid", targetIndex, pluginIndex)
+			if pluginidentity.ValidateSlug(app.Slug) != nil {
+				return fmt.Errorf("targets[%d].apps[%d].slug is invalid", targetIndex, appIndex)
 			}
 			if value.RepositoryID == 0 {
-				if plugin.PluginID != "" {
-					return errors.New("repository index declares slug only; plugin_id is generated")
+				if app.AppID != "" {
+					return errors.New("repository index declares slug only; app_id is generated")
 				}
 			} else {
-				identity, err := pluginidentity.GitHub(value.RepositoryID, plugin.Slug)
-				if err != nil || identity.PluginID != plugin.PluginID {
-					return errors.New("resolved plugin identity does not match repository")
+				identity, err := pluginidentity.GitHub(value.RepositoryID, app.Slug)
+				if err != nil || identity.AppID != app.AppID {
+					return errors.New("resolved app identity does not match repository")
 				}
 			}
-			if _, ok := seenIDs[plugin.Slug]; ok {
-				return fmt.Errorf("targets[%d] duplicates slug %q", targetIndex, plugin.Slug)
+			if _, ok := seenSlugs[app.Slug]; ok {
+				return fmt.Errorf("targets[%d] duplicates slug %q", targetIndex, app.Slug)
 			}
-			seenIDs[plugin.Slug] = struct{}{}
-			if !safeRelativePath(plugin.Path) || plugin.Manifest == "." || !safeRelativePath(plugin.Manifest) {
-				return fmt.Errorf("targets[%d].plugins[%d] contains an unsafe path", targetIndex, pluginIndex)
+			seenSlugs[app.Slug] = struct{}{}
+			if !safeRelativePath(app.Path) || app.Manifest == "." || !safeRelativePath(app.Manifest) {
+				return fmt.Errorf("targets[%d].apps[%d] contains an unsafe path", targetIndex, appIndex)
 			}
-			if plugin.Release == nil {
-				return fmt.Errorf("targets[%d].plugins[%d].release is required for redevplugin", targetIndex, pluginIndex)
+			if app.Release == nil {
+				return fmt.Errorf("targets[%d].apps[%d].release is required for redevplugin", targetIndex, appIndex)
 			}
-			if err := validateRelease(*plugin.Release); err != nil {
-				return fmt.Errorf("targets[%d].plugins[%d].release: %w", targetIndex, pluginIndex, err)
+			if err := validateRelease(*app.Release); err != nil {
+				return fmt.Errorf("targets[%d].apps[%d].release: %w", targetIndex, appIndex, err)
 			}
-			if previous, exists := byTag[plugin.Release.TagTemplate]; exists && previous != plugin.Slug {
-				return fmt.Errorf("plugins %q and %q share a release namespace", previous, plugin.Slug)
+			if previous, exists := byTag[app.Release.TagTemplate]; exists && previous != app.Slug {
+				return fmt.Errorf("apps %q and %q share a release namespace", previous, app.Slug)
 			}
-			if previous, exists := byID[plugin.Slug]; exists && (previous.Path != plugin.Path || previous.Manifest != plugin.Manifest || *previous.Release != *plugin.Release) {
-				return fmt.Errorf("plugin %q has inconsistent declarations across targets", plugin.Slug)
+			if previous, exists := bySlug[app.Slug]; exists && (previous.Path != app.Path || previous.Manifest != app.Manifest || *previous.Release != *app.Release) {
+				return fmt.Errorf("app %q has inconsistent declarations across targets", app.Slug)
 			}
-			byTag[plugin.Release.TagTemplate] = plugin.Slug
-			byID[plugin.Slug] = plugin
+			byTag[app.Release.TagTemplate] = app.Slug
+			bySlug[app.Slug] = app
 		}
 	}
 	return nil
@@ -227,9 +228,9 @@ func (repo Repository) Find(ecosystem, host string) []Entry {
 	return entries
 }
 
-// EntryDigest binds one plugin and its target independently of sibling entries.
-func EntryDigest(host string, plugin Plugin) (string, error) {
-	value := Index{SchemaVersion: SchemaVersion, Targets: []Target{{Ecosystem: "redevplugin", Host: host, Plugins: []Plugin{plugin}}}}
+// EntryDigest binds one app and its target independently of sibling entries.
+func EntryDigest(host string, app App) (string, error) {
+	value := Index{SchemaVersion: SchemaVersion, Targets: []Target{{Ecosystem: "redevplugin", Host: host, Apps: []App{app}}}}
 	if err := Validate(value); err != nil {
 		return "", err
 	}
@@ -237,8 +238,8 @@ func EntryDigest(host string, plugin Plugin) (string, error) {
 		SchemaVersion string `json:"schema_version"`
 		Ecosystem     string `json:"ecosystem"`
 		Host          string `json:"host"`
-		Plugin        Plugin `json:"plugin"`
-	}{SchemaVersion, "redevplugin", host, plugin})
+		App           App    `json:"app"`
+	}{SchemaVersion, "redevplugin", host, app})
 	if err != nil {
 		return "", err
 	}
@@ -251,21 +252,21 @@ func ValidateRepository(root string) (Repository, error) {
 		return Repository{}, err
 	}
 	for _, entry := range repo.Entries {
-		if err := validatePluginManifest(repo.Root, entry.Plugin); err != nil {
+		if err := validateAppManifest(repo.Root, entry.App); err != nil {
 			return Repository{}, err
 		}
 	}
 	return repo, nil
 }
 
-func validatePluginManifest(root string, plugin Plugin) error {
-	path, err := repositoryPath(root, plugin.Path, plugin.Manifest)
+func validateAppManifest(root string, app App) error {
+	path, err := repositoryPath(root, app.Path, app.Manifest)
 	if err != nil {
 		return err
 	}
 	file, err := os.Open(path)
 	if err != nil {
-		return fmt.Errorf("plugin %q manifest: %w", plugin.Slug, err)
+		return fmt.Errorf("app %q manifest: %w", app.Slug, err)
 	}
 	raw, readErr := io.ReadAll(io.LimitReader(file, (1<<20)+1))
 	decoded, _, decodeErr := manifest.CompileSource(raw, pluginidentity.Identity{})
@@ -274,8 +275,8 @@ func validatePluginManifest(root string, plugin Plugin) error {
 	if err := errors.Join(decodeErr, closeErr); err != nil {
 		return err
 	}
-	if decoded.PluginID() != plugin.Slug {
-		return fmt.Errorf("plugin %q does not match manifest slug %q", plugin.Slug, decoded.PluginID())
+	if decoded.AppID() != app.Slug {
+		return fmt.Errorf("app %q does not match manifest slug %q", app.Slug, decoded.AppID())
 	}
 	return nil
 }
@@ -486,7 +487,7 @@ func validateJSONShape(raw []byte) error {
 		return errors.New("targets must be an array")
 	}
 	for _, item := range targets {
-		target, err := object(item, []string{"ecosystem", "host", "plugins"}, nil)
+		target, err := object(item, []string{"ecosystem", "host", "apps"}, nil)
 		if err != nil {
 			return err
 		}
@@ -495,21 +496,21 @@ func validateJSONShape(raw []byte) error {
 				return err
 			}
 		}
-		plugins, ok := target["plugins"].([]any)
+		apps, ok := target["apps"].([]any)
 		if !ok {
-			return errors.New("plugins must be an array")
+			return errors.New("apps must be an array")
 		}
-		for _, item := range plugins {
-			plugin, err := object(item, []string{"slug", "path", "manifest", "release"}, nil)
+		for _, item := range apps {
+			app, err := object(item, []string{"slug", "path", "manifest", "release"}, nil)
 			if err != nil {
 				return err
 			}
 			for _, key := range []string{"slug", "path", "manifest"} {
-				if err := stringField(plugin, key); err != nil {
+				if err := stringField(app, key); err != nil {
 					return err
 				}
 			}
-			release, err := object(plugin["release"], []string{"tag_template", "package_asset_template"}, nil)
+			release, err := object(app["release"], []string{"tag_template", "package_asset_template"}, nil)
 			if err != nil {
 				return err
 			}
@@ -525,7 +526,7 @@ func validateJSONShape(raw []byte) error {
 
 func SortedEntries(repo Repository) []Entry {
 	entries := append([]Entry(nil), repo.Entries...)
-	sort.Slice(entries, func(i, j int) bool { return entries[i].Plugin.Slug < entries[j].Plugin.Slug })
+	sort.Slice(entries, func(i, j int) bool { return entries[i].App.Slug < entries[j].App.Slug })
 	return entries
 }
 
@@ -542,13 +543,13 @@ func ResolveGitHub(index Index, repositoryID int64) (Index, error) {
 	resolved.RepositoryID = repositoryID
 	resolved.Targets = append([]Target(nil), index.Targets...)
 	for i, target := range index.Targets {
-		resolved.Targets[i].Plugins = append([]Plugin(nil), target.Plugins...)
-		for j, p := range target.Plugins {
-			identity, err := pluginidentity.GitHub(repositoryID, p.Slug)
+		resolved.Targets[i].Apps = append([]App(nil), target.Apps...)
+		for j, app := range target.Apps {
+			identity, err := pluginidentity.GitHub(repositoryID, app.Slug)
 			if err != nil {
 				return Index{}, err
 			}
-			resolved.Targets[i].Plugins[j].PluginID = identity.PluginID
+			resolved.Targets[i].Apps[j].AppID = identity.AppID
 		}
 	}
 	return resolved, Validate(resolved)

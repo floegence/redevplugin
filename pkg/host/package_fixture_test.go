@@ -34,10 +34,10 @@ func buildHostReleasePackageFromManifest(t *testing.T, manifestJSON string) []by
 
 func hostReleaseManifestJSON() string {
 	document := map[string]any{
-		"schema_version": "redevplugin.manifest.v9",
+		"schema_version": "redevplugin.manifest.v10",
 		"publisher":      map[string]any{"publisher_id": "fixture.publisher", "display_name": "Fixture"},
-		"plugin": map[string]any{
-			"plugin_id": "fixture.plugin", "display_name": "Fixture", "version": "1.0.0",
+		"app": map[string]any{
+			"app_id": "fixture.plugin", "display_name": "Fixture", "version": "1.0.0",
 		},
 		"api":         map[string]any{"major": 1, "required_features": []any{}, "optional_features": []any{}},
 		"permissions": []any{},

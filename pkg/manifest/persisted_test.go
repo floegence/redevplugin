@@ -4,11 +4,13 @@ import (
 	"bytes"
 	"strings"
 	"testing"
+
+	"github.com/floegence/redevplugin/v3/internal/canonicaljson"
 )
 
 func TestStoredPreWebManifestRetainsExactIdentityWithoutAdmission(t *testing.T) {
-	raw := bytes.Replace(v9TestManifest(""), []byte(`"surfaces":[]`), []byte(`"surfaces":[{"surface_id":"main","kind":"view","label":"Main","entry":"ui/index.html"}]`), 1)
-	want, err := CanonicalJSON(raw)
+	raw := []byte(`{"schema_version":"redevplugin.manifest.v9","publisher":{"publisher_id":"example","display_name":"Example"},"plugin":{"plugin_id":"com.example.retained","display_name":"Retained","version":"1.0.0"},"api":{"major":1,"required_features":[],"optional_features":[]},"permissions":[],"presentation":{"locales":{"default":"en-US"}},"surfaces":[{"surface_id":"main","kind":"view","label":"Main","entry":"ui/index.html"}],"workers":[],"methods":[]}`)
+	want, err := canonicaljson.CanonicalJSON(raw)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -37,7 +39,7 @@ func TestStoredPreWebManifestRetainsExactIdentityWithoutAdmission(t *testing.T) 
 		"unknown field":  bytes.Replace(raw, []byte(`"entry":"ui/index.html"`), []byte(`"entry":"ui/index.html","unknown":true`), 1),
 		"duplicate":      bytes.Replace(raw, []byte(`"label":"Main"`), []byte(`"label":"Main","label":"Other"`), 1),
 		"invalid method": bytes.Replace(raw, []byte(`"methods":[]`), []byte(`"methods":[{"method":"run","route":{"kind":"unknown"}}]`), 1),
-		"future schema":  bytes.Replace(raw, []byte(`redevplugin.manifest.v9`), []byte(`redevplugin.manifest.v10`), 1),
+		"future schema":  bytes.Replace(raw, []byte(`redevplugin.manifest.v9`), []byte(`redevplugin.manifest.v11`), 1),
 		"mixed surfaces": bytes.Replace(raw, []byte(`"entry":"ui/index.html"}`), []byte(`"entry":"ui/index.html"},{"surface_id":"new","kind":"view","label":"New","entry":"ui/index.html","web":{"root":"ui","spa":false}}`), 1),
 		"empty label":    bytes.Replace(raw, []byte(`"label":"Main"`), []byte(`"label":""`), 1),
 		"trailing":       append(append([]byte{}, raw...), []byte(`{}`)...),

@@ -164,7 +164,7 @@ func TestInstallDerivedConnectivityFailureIsCommittedAndRetryDoesNotAdvanceRevis
 
 func TestOpenSurfaceMissingGrantReturnsPermissionRequiredAndKeepsEnabled(t *testing.T) {
 	h, _, _ := newTestHost(t)
-	installed, err := ImportLocalPackageBytes(hostTestContext(), h, nextTestPluginInstanceID(t), buildV9IOPermissionFixturePackage(t))
+	installed, err := ImportLocalPackageBytes(hostTestContext(), h, nextTestPluginInstanceID(t), buildAppIOPermissionFixturePackage(t))
 	if err != nil {
 		t.Fatal(err)
 	}

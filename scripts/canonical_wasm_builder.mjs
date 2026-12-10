@@ -135,9 +135,7 @@ export async function snapshotCanonicalCargoSources({
   validatePackageNames(packageNames);
   await assertNoAncestorCargoConfiguration(root);
   const cargo = cargoCommand || await cargoPath();
-  const distRoot = resolve(root, "dist");
-  await mkdir(distRoot, { recursive: true });
-  const metadataRoot = await mkdtemp(resolve(distRoot, "canonical-cargo-metadata-"));
+  const metadataRoot = await createRunDirectory(environment, "canonical-cargo-metadata-");
   const cargoHome = await createIsolatedCargoHome(metadataRoot);
   try {
     const metadata = JSON.parse(runCapture(cargo, [
@@ -188,10 +186,9 @@ async function buildNativeArtifacts(root, rustVersion, targets, cargoCommand, ru
   await assertNoAncestorCargoConfiguration(root);
   const cargo = cargoCommand || await cargoPath();
   const rustc = rustcCommand || "rustc";
-  const distRoot = resolve(root, "dist");
-  await mkdir(distRoot, { recursive: true });
-  const buildRoot = await mkdtemp(resolve(distRoot, "canonical-wasm-native-"));
-  const cargoHome = await createIsolatedCargoHome(buildRoot);
+  const buildRoot = await createRunDirectory(environment, "canonical-wasm-native-");
+  if (!environment.CARGO_HOME) throw new Error("project Cargo cache is required for canonical WASM builds");
+  const cargoHome = resolve(environment.CARGO_HOME);
   const cargoTargetDir = resolve(buildRoot, "target");
   const buildEnvironment = canonicalEnvironment(environment, rustVersion, {
     CARGO_HOME: cargoHome,
@@ -218,8 +215,6 @@ async function buildNativeArtifacts(root, rustVersion, targets, cargoCommand, ru
 }
 
 async function buildDockerArtifacts(root, rustVersion, targets, environment) {
-  const distRoot = resolve(root, "dist");
-  await mkdir(distRoot, { recursive: true });
   const image = canonicalRustImage(rustVersion);
   const hostEnvironment = canonicalEnvironment(environment, rustVersion);
   const hostSysroot = runCapture("rustc", ["--print", "sysroot"], `locate Rust ${rustVersion} sysroot`, root, hostEnvironment).trim();
@@ -229,21 +224,26 @@ async function buildDockerArtifacts(root, rustVersion, targets, environment) {
   if (actualTargetSHA256 !== expectedTargetSHA256) {
     throw new Error(`canonical WASM target digest mismatch: got ${actualTargetSHA256}, want ${expectedTargetSHA256}`);
   }
-  const hostCargoHome = resolve(environment.CARGO_HOME || resolve(environment.HOME || homedir(), ".cargo"));
+  if (!environment.CARGO_HOME) throw new Error("project Cargo cache is required for canonical WASM builds");
+  const hostCargoHome = resolve(environment.CARGO_HOME);
   const hostCargoRegistry = resolve(hostCargoHome, "registry");
   await requireDirectory(hostCargoRegistry, "host Cargo registry cache");
   const containerWasmTarget = `/usr/local/rustup/toolchains/${rustVersion}-x86_64-unknown-linux-gnu/lib/rustlib/wasm32-unknown-unknown`;
-  const outputRoot = await mkdtemp(resolve(distRoot, "canonical-wasm-docker-"));
+  const outputRoot = await createRunDirectory(environment, "canonical-wasm-docker-");
+  const containerCargoHome = resolve(outputRoot, "cargo-home");
+  const containerTargetDir = resolve(outputRoot, "cargo-target");
+  await mkdir(containerCargoHome, { recursive: true });
+  await mkdir(containerTargetDir, { recursive: true });
   const script = [
     "set -euo pipefail",
     `rustc -Vv | grep -Fx 'release: ${rustVersion}'`,
     "rustc -Vv | grep -Fx 'host: x86_64-unknown-linux-gnu'",
     `test -d ${containerWasmTarget}/lib`,
-    "export CARGO_TARGET_DIR=/tmp/redevplugin-target",
-    "export CARGO_HOME=/tmp/canonical-cargo-home",
-    "export CARGO_ENCODED_RUSTFLAGS=$'--remap-path-prefix=/repo=/workspace\\x1f--remap-path-prefix=/tmp/canonical-cargo-home=/cargo'",
+    "export CARGO_TARGET_DIR=/out/cargo-target",
+    "export CARGO_HOME=/out/cargo-home",
+    "export CARGO_ENCODED_RUSTFLAGS=$'--remap-path-prefix=/repo=/workspace\\x1f--remap-path-prefix=/out/cargo-home=/cargo'",
     `cargo build --offline --locked --release --target wasm32-unknown-unknown ${targets.map(({ packageName }) => `-p ${packageName}`).join(" ")}`,
-    ...targets.map(({ artifact }) => `cp /tmp/redevplugin-target/wasm32-unknown-unknown/release/${artifact} /out/${artifact}`),
+    ...targets.map(({ artifact }) => `cp /out/cargo-target/wasm32-unknown-unknown/release/${artifact} /out/${artifact}`),
   ].join("\n");
   try {
     run("docker", [
@@ -253,7 +253,7 @@ async function buildDockerArtifacts(root, rustVersion, targets, environment) {
       "--mount", `type=bind,src=${root},dst=/repo,readonly`,
       "--mount", `type=bind,src=${outputRoot},dst=/out`,
       "--mount", `type=bind,src=${hostWasmTarget},dst=${containerWasmTarget},readonly`,
-      "--mount", `type=bind,src=${hostCargoRegistry},dst=/tmp/canonical-cargo-home/registry,readonly`,
+      "--mount", `type=bind,src=${hostCargoRegistry},dst=/out/cargo-home/registry,readonly`,
       "--env", `RUSTUP_TOOLCHAIN=${rustVersion}`,
       "-w", "/repo",
       image,
@@ -373,6 +373,14 @@ async function createIsolatedCargoHome(parent) {
   const cargoHome = resolve(parent, "canonical-cargo-home");
   await mkdir(cargoHome, { recursive: true });
   return cargoHome;
+}
+
+async function createRunDirectory(environment, prefix) {
+  const runRoot = environment.FLOEGENCE_TEST_RUN_DIR
+    || (environment.CI === "true" && environment.RUNNER_TEMP ? resolve(environment.RUNNER_TEMP, "redevplugin-runs") : "");
+  if (!runRoot) throw new Error("FLOEGENCE_TEST_RUN_DIR is required for canonical WASM build state");
+  await mkdir(runRoot, { recursive: true });
+  return await mkdtemp(resolve(runRoot, prefix));
 }
 
 async function assertNoAncestorCargoConfiguration(root) {

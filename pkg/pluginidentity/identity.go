@@ -1,4 +1,4 @@
-// Package pluginidentity defines source-derived plugin identities. A declaration
+// Package pluginidentity defines source-derived app identities. A declaration
 // is not source evidence: callers must obtain the repository ID independently.
 package pluginidentity
 
@@ -15,7 +15,7 @@ var slugPattern = regexp.MustCompile(`^[a-z0-9]+(?:-[a-z0-9]+)*$`)
 
 type Identity struct {
 	PublisherID string `json:"publisher_id"`
-	PluginID    string `json:"plugin_id"`
+	AppID       string `json:"app_id"`
 }
 
 func GitHub(repositoryID int64, slug string) (Identity, error) {
@@ -26,32 +26,32 @@ func GitHub(repositoryID int64, slug string) (Identity, error) {
 		return Identity{}, err
 	}
 	publisher := "github.repo." + strconv.FormatInt(repositoryID, 10)
-	return Identity{PublisherID: publisher, PluginID: publisher + "." + slug}, nil
+	return Identity{PublisherID: publisher, AppID: publisher + "." + slug}, nil
 }
 
-func ValidateGitHub(repositoryID int64, publisherID, pluginID string) error {
-	prefix, err := GitHub(repositoryID, "plugin")
+func ValidateGitHub(repositoryID int64, publisherID, appID string) error {
+	prefix, err := GitHub(repositoryID, "app")
 	if err != nil {
 		return err
 	}
-	slug, ok := strings.CutPrefix(pluginID, prefix.PublisherID+".")
+	slug, ok := strings.CutPrefix(appID, prefix.PublisherID+".")
 	if !ok {
-		return errors.New("plugin ID does not belong to the observed GitHub repository")
+		return errors.New("app ID does not belong to the observed GitHub repository")
 	}
 	expected, err := GitHub(repositoryID, slug)
 	if err != nil {
 		return err
 	}
-	if publisherID != expected.PublisherID || pluginID != expected.PluginID {
-		return errors.New("publisher and plugin identity do not match the observed GitHub repository")
+	if publisherID != expected.PublisherID || appID != expected.AppID {
+		return errors.New("publisher and app identity do not match the observed GitHub repository")
 	}
 	return nil
 }
 
-// ValidateSlug checks the only identity field maintained by a plugin author.
+// ValidateSlug checks the only identity field maintained by an app author.
 func ValidateSlug(slug string) error {
 	if len(slug) > 80 || !slugPattern.MatchString(slug) {
-		return errors.New("plugin slug must contain 1 to 80 lowercase letters, digits or single separating hyphens")
+		return errors.New("app slug must contain 1 to 80 lowercase letters, digits or single separating hyphens")
 	}
 	return nil
 }
@@ -66,5 +66,5 @@ func Validate(identity Identity) error {
 	if err != nil {
 		return err
 	}
-	return ValidateGitHub(id, identity.PublisherID, identity.PluginID)
+	return ValidateGitHub(id, identity.PublisherID, identity.AppID)
 }

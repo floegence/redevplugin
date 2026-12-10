@@ -8,21 +8,21 @@ import (
 
 func TestGitHubIdentityBindsRepositoryAndSlug(t *testing.T) {
 	id, err := GitHub(1289352675, "mind-map")
-	if err != nil || id.PublisherID != "github.repo.1289352675" || id.PluginID != "github.repo.1289352675.mind-map" {
+	if err != nil || id.PublisherID != "github.repo.1289352675" || id.AppID != "github.repo.1289352675.mind-map" {
 		t.Fatalf("identity: %+v %v", id, err)
 	}
-	if err := ValidateGitHub(1289352675, id.PublisherID, id.PluginID); err != nil {
+	if err := ValidateGitHub(1289352675, id.PublisherID, id.AppID); err != nil {
 		t.Fatal(err)
 	}
 	for _, v := range []struct {
 		repo        int64
-		pub, plugin string
+		pub, app    string
 	}{
-		{42, id.PublisherID, id.PluginID}, {1289352675, "com.redeven.official", id.PluginID},
+		{42, id.PublisherID, id.AppID}, {1289352675, "com.redeven.official", id.AppID},
 		{1289352675, id.PublisherID, "github.repo.12893526750.mind-map"}, {1289352675, id.PublisherID, "github.repo.01289352675.mind-map"},
 		{1289352675, id.PublisherID, "github.repo.1289352675.foo.bar"},
 	} {
-		if ValidateGitHub(v.repo, v.pub, v.plugin) == nil {
+		if ValidateGitHub(v.repo, v.pub, v.app) == nil {
 			t.Fatalf("accepted %+v", v)
 		}
 	}
@@ -48,7 +48,7 @@ func TestCrossLanguageFixtures(t *testing.T) {
 	type example struct {
 		RepositoryID int64  `json:"repository_id"`
 		PublisherID  string `json:"publisher_id"`
-		PluginID     string `json:"plugin_id"`
+		AppID        string `json:"app_id"`
 		Slug         string `json:"slug"`
 	}
 	var fixtures struct {
@@ -60,12 +60,12 @@ func TestCrossLanguageFixtures(t *testing.T) {
 	}
 	for _, v := range fixtures.Valid {
 		id, err := GitHub(v.RepositoryID, v.Slug)
-		if err != nil || id.PluginID != v.PluginID || id.PublisherID != v.PublisherID {
+		if err != nil || id.AppID != v.AppID || id.PublisherID != v.PublisherID {
 			t.Fatal(v, err)
 		}
 	}
 	for _, v := range fixtures.Invalid {
-		if ValidateGitHub(v.RepositoryID, v.PublisherID, v.PluginID) == nil {
+		if ValidateGitHub(v.RepositoryID, v.PublisherID, v.AppID) == nil {
 			t.Fatal(v)
 		}
 	}

@@ -17,19 +17,19 @@ func TestManifestSchemaMatchesCurrentGoContract(t *testing.T) {
 		t.Fatalf("manifest additionalProperties = %#v, want false", schema["additionalProperties"])
 	}
 	assertStringSet(t, requireStringSlice(t, schema["required"], "manifest required"), []string{
-		"schema_version", "publisher", "plugin", "api", "permissions", "presentation", "surfaces", "workers", "methods",
+		"schema_version", "publisher", "app", "api", "permissions", "presentation", "surfaces", "workers", "methods",
 	}, "manifest required")
 
 	properties := requireNestedObject(t, schema, "properties")
-	if got := requireNestedObject(t, properties, "schema_version")["const"]; got != manifest.SchemaVersionV9 {
-		t.Fatalf("schema_version = %#v, want %q", got, manifest.SchemaVersionV9)
+	if got := requireNestedObject(t, properties, "schema_version")["const"]; got != manifest.SchemaVersionV10 {
+		t.Fatalf("schema_version = %#v, want %q", got, manifest.SchemaVersionV10)
 	}
-	plugin := requireNestedObject(t, properties, "plugin")
-	assertStringSet(t, requireStringSlice(t, plugin["required"], "plugin required"), []string{"plugin_id", "display_name", "version"}, "plugin required")
-	pluginProperties := requireNestedObject(t, plugin, "properties")
+	app := requireNestedObject(t, properties, "app")
+	assertStringSet(t, requireStringSlice(t, app["required"], "app required"), []string{"app_id", "display_name", "version"}, "app required")
+	appProperties := requireNestedObject(t, app, "properties")
 	for _, retired := range []string{"api_version", "min_runtime_version", "ui_protocol_version"} {
-		if _, exists := pluginProperties[retired]; exists {
-			t.Fatalf("plugin schema retained %q", retired)
+		if _, exists := appProperties[retired]; exists {
+			t.Fatalf("app schema retained %q", retired)
 		}
 	}
 	if got := requireNestedObject(t, properties, "api", "properties", "major")["const"]; got != float64(manifest.PluginAPIMajor) {
@@ -70,7 +70,7 @@ func TestManifestSchemaAndGoDecoderAcceptOnlyCurrentContract(t *testing.T) {
 		{name: "current", valid: true},
 		{name: "legacy schema", mutate: func(value map[string]any) { value["schema_version"] = "redevplugin.manifest.v8" }},
 		{name: "unknown root field", mutate: func(value map[string]any) { value["future"] = true }},
-		{name: "unknown plugin field", mutate: func(value map[string]any) { value["plugin"].(map[string]any)["api_version"] = "plugin-v1" }},
+		{name: "unknown app field", mutate: func(value map[string]any) { value["app"].(map[string]any)["api_version"] = "plugin-v1" }},
 		{name: "unknown plugin API", mutate: func(value map[string]any) { value["api"].(map[string]any)["major"] = float64(2) }},
 		{name: "missing workers", mutate: func(value map[string]any) { delete(value, "workers") }},
 		{name: "missing Web declaration", mutate: func(value map[string]any) {
@@ -114,7 +114,7 @@ func TestManifestSchemaAndGoDecoderAcceptOnlyCurrentContract(t *testing.T) {
 
 func readManifestSchema(t *testing.T) map[string]any {
 	t.Helper()
-	raw, err := os.ReadFile(filepath.Join(repoRoot(t), "spec", "plugin", "manifest-v9.schema.json"))
+	raw, err := os.ReadFile(filepath.Join(repoRoot(t), "spec", "plugin", "manifest-v10.schema.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -128,7 +128,7 @@ func readManifestSchema(t *testing.T) map[string]any {
 func compileManifestSchema(t *testing.T) *jsonschema.Schema {
 	t.Helper()
 	root := repoRoot(t)
-	raw, err := os.ReadFile(filepath.Join(root, "spec", "plugin", "manifest-v9.schema.json"))
+	raw, err := os.ReadFile(filepath.Join(root, "spec", "plugin", "manifest-v10.schema.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -142,7 +142,7 @@ func compileManifestSchema(t *testing.T) *jsonschema.Schema {
 	if err := compiler.AddResource("https://schemas.redevplugin.dev/plugin-api/1/host-capability-pin-v1.schema.json", bytes.NewReader(pin)); err != nil {
 		t.Fatal(err)
 	}
-	const resource = "urn:redevplugin:manifest-v9"
+	const resource = "urn:redevplugin:manifest-v10"
 	if err := compiler.AddResource(resource, bytes.NewReader(raw)); err != nil {
 		t.Fatal(err)
 	}

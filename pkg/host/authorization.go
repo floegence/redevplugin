@@ -42,7 +42,7 @@ const (
 	ManagementActionInvokeIntent               ManagementAction = "intent.invoke"
 	ManagementActionImportLocalPackage         ManagementAction = "plugin.import_local_package"
 	ManagementActionSetAutomaticUpdates        ManagementAction = "plugin.set_automatic_updates"
-	ManagementActionListRepositoryPlugins      ManagementAction = "plugin.list_repository_plugins"
+	ManagementActionListRepositoryApps      ManagementAction = "app.list_repository_apps"
 	ManagementActionInspectExternalPackage     ManagementAction = "plugin.inspect_external_package"
 	ManagementActionInstallInspectedPackage    ManagementAction = "plugin.install_inspected_package"
 	ManagementActionUpdateLocalPackage         ManagementAction = "plugin.update_local_package"
@@ -113,7 +113,7 @@ func (action ManagementAction) Resource() ResourceRef {
 	case ManagementActionListIntents, ManagementActionInvokeIntent, ManagementActionPrepareIntentConfirmation:
 		return ResourceIntent
 	case ManagementActionImportLocalPackage,
-		ManagementActionInspectExternalPackage, ManagementActionListRepositoryPlugins, ManagementActionInstallInspectedPackage, ManagementActionSetAutomaticUpdates,
+		ManagementActionInspectExternalPackage, ManagementActionListRepositoryApps, ManagementActionInstallInspectedPackage, ManagementActionSetAutomaticUpdates,
 		ManagementActionUpdateLocalPackage,
 		ManagementActionDowngradePlugin, ManagementActionListPlugins,
 		ManagementActionEnablePlugin,
@@ -388,7 +388,7 @@ func canonicalAuthorizationTarget(session sessionctx.Context, spec authorization
 func (action ManagementAction) allowsCollectionTarget() bool {
 	switch action {
 	case ManagementActionRevokeSessionScope,
-		ManagementActionInspectExternalPackage, ManagementActionListRepositoryPlugins,
+		ManagementActionInspectExternalPackage, ManagementActionListRepositoryApps,
 		ManagementActionListIntents,
 		ManagementActionListPlugins,
 		ManagementActionRecoverEnabledPlugins,

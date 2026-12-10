@@ -1,13 +1,13 @@
 export { repositoryIndexJSONSchema, sourceManifestJSONSchema } from "./repository-index.gen.js";
 
-export const repositoryIndexSchemaVersion = "redevplugin.repository-index.v1" as const;
+export const repositoryIndexSchemaVersion = "redevplugin.repository-index.v2" as const;
 
 export type RepositoryIndexRelease = {
   tag_template: string;
   package_asset_template: string;
 };
 
-export type RepositoryIndexPlugin = {
+export type RepositoryIndexApp = {
   slug: string;
   path: string;
   manifest: string;
@@ -17,7 +17,7 @@ export type RepositoryIndexPlugin = {
 export type RepositoryIndexTarget = {
   ecosystem: "redevplugin";
   host: string;
-  plugins: RepositoryIndexPlugin[];
+  apps: RepositoryIndexApp[];
 };
 
 export type RepositoryIndex = {
@@ -47,4 +47,4 @@ export function repositoryIndexRenderTemplate(template: string, version: string)
 }
 
 /** Resolved runtime selection, generated from an observed source repository. */
-export type ResolvedRepositoryPlugin = RepositoryIndexPlugin & { plugin_id: string };
+export type ResolvedRepositoryApp = RepositoryIndexApp & { app_id: string };

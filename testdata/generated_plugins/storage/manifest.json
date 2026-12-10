@@ -1,11 +1,11 @@
 {
-  "schema_version": "redevplugin.manifest.v9",
+  "schema_version": "redevplugin.manifest.v10",
   "publisher": {
     "publisher_id": "example.generated",
     "display_name": "Example Generated"
   },
-  "plugin": {
-    "plugin_id": "com.example.generated.storage",
+  "app": {
+    "app_id": "com.example.generated.storage",
     "display_name": "Storage Generated Fixture",
     "version": "1.0.0"
   },

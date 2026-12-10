@@ -14,7 +14,7 @@ func writeIndexProject(t *testing.T, root, project, id string) {
 	if err := os.MkdirAll(dir, 0755); err != nil {
 		t.Fatal(err)
 	}
-	raw := `{"schema_version":"redevplugin.source.v1","publisher":{"display_name":"Example"},"plugin":{"slug":"PLUGIN","display_name":"Example","version":"1.0.0"},"api":{"major":1,"optional_features":[]},"permissions":[],"presentation":{"locales":{"default":"en-US"}},"surfaces":[],"workers":[],"methods":[]}`
+	raw := `{"schema_version":"redevplugin.source.v2","publisher":{"display_name":"Example"},"app":{"slug":"PLUGIN","display_name":"Example","version":"1.0.0"},"api":{"major":1,"optional_features":[]},"permissions":[],"presentation":{"locales":{"default":"en-US"}},"surfaces":[],"workers":[],"methods":[]}`
 	if err := os.WriteFile(filepath.Join(dir, "manifest.json"), []byte(strings.Replace(raw, "PLUGIN", id, 1)), 0644); err != nil {
 		t.Fatal(err)
 	}
@@ -100,7 +100,7 @@ func TestUpsertReplacesGeneratedIdentityWithoutDuplicateEntry(t *testing.T) {
 		t.Fatalf("replace: %v %v", changed, err)
 	}
 	repo, err := ValidateRepository(root)
-	if err != nil || len(repo.Entries) != 1 || repo.Entries[0].Plugin.Slug != "example-renamed" {
+	if err != nil || len(repo.Entries) != 1 || repo.Entries[0].App.Slug != "example-renamed" {
 		t.Fatalf("replacement: %+v %v", repo, err)
 	}
 }

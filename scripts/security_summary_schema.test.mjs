@@ -38,7 +38,7 @@ test("published summary schema derives every definition from OpenAPI without a s
 test("package inspection schema shares exact package, presentation, and capability projections", () => {
   const validate = new Ajv2020({strict:true, allErrors:true}).compile(packageInspectionJSONSchema);
   const digest = "sha256:" + "a".repeat(64);
-  const value = {publisher_id:"example",plugin_id:"example.app",version:"1.0.0",package_sha256:digest,entries_sha256:digest,manifest_sha256:digest,presentation_sha256:digest,contract_set_sha256:digest,presentation:{default_locale:"en-US",locales:[{locale:"en-US",plugin_name:"App",summary:"Summary",description:["Description"],highlights:[],keywords:["app"],surfaces:[],settings:[]}]},security_summary:fixture.valid[0].summary};
+  const value = {publisher_id:"example",app_id:"example.app",version:"1.0.0",package_sha256:digest,entries_sha256:digest,manifest_sha256:digest,presentation_sha256:digest,contract_set_sha256:digest,presentation:{default_locale:"en-US",locales:[{locale:"en-US",app_name:"App",summary:"Summary",description:["Description"],highlights:[],keywords:["app"],surfaces:[],settings:[]}]},security_summary:fixture.valid[0].summary};
   assert.equal(validate(value),true,JSON.stringify(validate.errors));
   assert.equal(validate({...value,signature:"retired"}),false);
   assert.equal(validate({...value,package_sha256:"not-a-digest"}),false);

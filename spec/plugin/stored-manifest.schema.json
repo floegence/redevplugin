@@ -1,13 +1,12 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://schemas.redevplugin.dev/plugin-api/1/stored-manifest.schema.json",
-  "title": "Stored plugin manifest identity",
+  "title": "Stored app manifest identity",
   "type": "object",
   "additionalProperties": false,
   "required": [
     "schema_version",
     "publisher",
-    "plugin",
     "api",
     "permissions",
     "presentation",
@@ -17,7 +16,10 @@
   ],
   "properties": {
     "schema_version": {
-      "const": "redevplugin.manifest.v9"
+      "enum": [
+        "redevplugin.manifest.v9",
+        "redevplugin.manifest.v10"
+      ]
     },
     "publisher": {
       "type": "object",
@@ -39,16 +41,16 @@
         }
       }
     },
-    "plugin": {
+    "app": {
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "plugin_id",
+        "app_id",
         "display_name",
         "version"
       ],
       "properties": {
-        "plugin_id": {
+        "app_id": {
           "type": "string",
           "minLength": 1,
           "maxLength": 255,
@@ -1456,6 +1458,31 @@
           "maximum": 300000
         }
       }
+    },
+    "plugin": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "plugin_id",
+        "display_name",
+        "version"
+      ],
+      "properties": {
+        "display_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "version": {
+          "$ref": "#/$defs/semver"
+        },
+        "plugin_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255,
+          "description": "For GitHub distribution, generated as <publisher_id>.<slug>; slug is 1–80 lowercase ASCII letters, digits and single separating hyphens. Hosts independently validate against the observed repository."
+        }
+      }
     }
   },
   "$defs": {
@@ -1569,7 +1596,7 @@
       "additionalProperties": false,
       "required": [
         "locale",
-        "plugin_name",
+        "app_name",
         "summary",
         "description",
         "highlights",
@@ -1581,7 +1608,7 @@
         "locale": {
           "$ref": "#/$defs/locale"
         },
-        "plugin_name": {
+        "app_name": {
           "type": "string",
           "minLength": 1,
           "maxLength": 128
@@ -2313,7 +2340,60 @@
           }
         }
       }
+    },
+    {
+      "if": {
+        "properties": {
+          "schema_version": {
+            "const": "redevplugin.manifest.v9"
+          }
+        },
+        "required": [
+          "schema_version"
+        ]
+      },
+      "then": {
+        "required": [
+          "plugin"
+        ],
+        "not": {
+          "required": [
+            "app"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "schema_version": {
+            "const": "redevplugin.manifest.v10"
+          }
+        },
+        "required": [
+          "schema_version"
+        ]
+      },
+      "then": {
+        "required": [
+          "app"
+        ],
+        "not": {
+          "required": [
+            "plugin"
+          ]
+        },
+        "properties": {
+          "surfaces": {
+            "items": {
+              "required": [
+                "web"
+              ]
+            }
+          }
+        }
+      }
     }
   ],
-  "description": "Read-only installed and historical package identity. Pre-Web surfaces have no web declaration and cannot execute. New package admission uses manifest-v9.schema.json exclusively."
+  "description": "Read-only inventory projection for current v10 Apps and retained signed v9 packages. v9 bytes keep plugin.plugin_id; v10 bytes use app.app_id. Original signed bytes are never rewritten. Pre-Web v9 surfaces cannot execute. New package admission uses manifest-v10.schema.json exclusively."
 }

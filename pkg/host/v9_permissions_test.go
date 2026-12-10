@@ -15,9 +15,9 @@ import (
 	"github.com/floegence/redevplugin/v3/pkg/registry"
 )
 
-func TestV9ExternalPackagePermissionConfirmationCoversWorkerIO(t *testing.T) {
+func TestV10ExternalPackagePermissionConfirmationCoversWorkerIO(t *testing.T) {
 	h, _, _ := newTestHostWithOptions(t, testHostOptions{})
-	stage := &externalPackageTestStage{pkg: readTestPackage(t, buildV9IOPermissionFixturePackage(t))}
+	stage := &externalPackageTestStage{pkg: readTestPackage(t, buildAppIOPermissionFixturePackage(t))}
 	configureExternalPackageTestModule(h, stage)
 
 	inspection, err := h.InspectUploadedExternalPackage(hostTestContext(), InspectUploadedExternalPackageRequest{
@@ -58,9 +58,9 @@ func TestV9ExternalPackagePermissionConfirmationCoversWorkerIO(t *testing.T) {
 	}
 }
 
-func TestV9WorkerMethodRequiresGrantedPackagePermissions(t *testing.T) {
+func TestV10WorkerMethodRequiresGrantedPackagePermissions(t *testing.T) {
 	h, _, _ := newTestHostWithOptions(t, testHostOptions{})
-	installed := installAndEnablePlugin(t, h, buildV9IOPermissionFixturePackage(t))
+	installed := installAndEnablePlugin(t, h, buildAppIOPermissionFixturePackage(t))
 	grants, err := h.ListPermissionGrants(hostTestContext(), ListPermissionGrantsRequest{PluginInstanceID: installed.PluginInstanceID})
 	if err != nil {
 		t.Fatal(err)
@@ -126,7 +126,7 @@ func TestV9WorkerMethodRequiresGrantedPackagePermissions(t *testing.T) {
 	}
 }
 
-func TestV9ExternalPackageWorkerRunsAfterExplicitGrants(t *testing.T) {
+func TestV10ExternalPackageWorkerRunsAfterExplicitGrants(t *testing.T) {
 	runtime := &permissionInspectingRuntimeManager{
 		recordingRuntimeManager: newRecordingRuntimeManagerWithHealth(runtimeclient.Health{
 			RuntimeInstanceID: "runtime_external", RuntimeGenerationID: "runtime_gen_external",
@@ -194,13 +194,13 @@ func TestV9ExternalPackageWorkerRunsAfterExplicitGrants(t *testing.T) {
 	}
 }
 
-func buildV9IOPermissionFixturePackage(t *testing.T) []byte {
+func buildAppIOPermissionFixturePackage(t *testing.T) []byte {
 	t.Helper()
 	dir := t.TempDir()
 	writeFile(t, filepath.Join(dir, "manifest.json"), `{
-  "schema_version": "redevplugin.manifest.v9",
+  "schema_version": "redevplugin.manifest.v10",
   "publisher": {"publisher_id": "com.example", "display_name": "Example"},
-  "plugin": {"plugin_id": "com.example.io-v9", "display_name": "I/O v9", "version": "9.0.0"},
+  "app": {"app_id": "com.example.io-app", "display_name": "I/O App", "version": "1.0.0"},
   "api": {"major": 1, "required_features": ["io.stream.v1", "fs.environment.v1", "net.http.v1"], "optional_features": []},
   "permissions": ["fs.environment.read", "fs.environment.write", "network.client"],
   "presentation": {"locales": {"default": "en-US"}},

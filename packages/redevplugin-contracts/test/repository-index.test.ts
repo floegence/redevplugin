@@ -4,10 +4,10 @@ import { test } from "node:test";
 import { sourceManifestJSONSchema, repositoryIndexJSONSchema, repositoryIndexSchemaVersion, repositoryIndexRenderTemplate, repositoryIndexVersionFromTag } from "../src/repository-index.js";
 
 test("repository index contract has a closed versioned identity", () => {
-  assert.equal(repositoryIndexSchemaVersion, "redevplugin.repository-index.v1");
+  assert.equal(repositoryIndexSchemaVersion, "redevplugin.repository-index.v2");
   assert.equal(repositoryIndexJSONSchema.additionalProperties, false);
   assert.equal(repositoryIndexJSONSchema.properties.schema_version.const, repositoryIndexSchemaVersion);
-  assert.equal(repositoryIndexJSONSchema.$defs.target.properties.plugins.maxItems, 256);
+  assert.equal(repositoryIndexJSONSchema.$defs.target.properties.apps.maxItems, 256);
 });
 
 test("release templates match the complete stable tag", () => {
@@ -31,10 +31,10 @@ test("release templates match the shared platform fixtures", () => {
 });
 
 test("author schemas contain short slugs and exclude generated identity", () => {
- assert.deepEqual(repositoryIndexJSONSchema.$defs.plugin.required, ["slug", "path", "manifest", "release"]);
- assert.equal("plugin_id" in repositoryIndexJSONSchema.$defs.plugin.properties, false);
- assert.equal(sourceManifestJSONSchema.properties.schema_version.const, "redevplugin.source.v1");
+ assert.deepEqual(repositoryIndexJSONSchema.$defs.app.required, ["slug", "path", "manifest", "release"]);
+ assert.equal("app_id" in repositoryIndexJSONSchema.$defs.app.properties, false);
+ assert.equal(sourceManifestJSONSchema.properties.schema_version.const, "redevplugin.source.v2");
  assert.equal("publisher_id" in sourceManifestJSONSchema.properties.publisher.properties, false);
- assert.equal("plugin_id" in sourceManifestJSONSchema.properties.plugin.properties, false);
- assert.ok(sourceManifestJSONSchema.properties.plugin.required.includes("slug"));
+ assert.equal("app_id" in sourceManifestJSONSchema.properties.app.properties, false);
+ assert.ok(sourceManifestJSONSchema.properties.app.required.includes("slug"));
 });

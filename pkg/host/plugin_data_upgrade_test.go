@@ -139,7 +139,7 @@ func buildDataUpgradePackage(t *testing.T, previous manifest.Manifest, version s
 	if err != nil {
 		t.Fatal(err)
 	}
-	m.Plugin.Version = version
+	m.App.Version = version
 	m.Storage.Stores[0].SchemaVersion = schema
 	m.API.RequiredFeatures = append(m.API.RequiredFeatures, manifest.FeatureDataUpgrade)
 	m.Workers = append(m.Workers, manifest.WorkerSpec{WorkerID: "converter", Artifact: "workers/convert.wasm", Mode: manifest.WorkerModeJob, Scope: "environment", MemoryLimitBytes: 16 << 20})

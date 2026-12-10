@@ -1,12 +1,12 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://schemas.redevplugin.dev/plugin-api/1/source-manifest.schema.json",
-  "title": "ReDevPlugin author source manifest",
+  "title": "ReDevPlugin author source manifest v2",
   "type": "object",
   "additionalProperties": false,
   "required": [
     "schema_version",
-    "plugin",
+    "app",
     "api",
     "permissions",
     "presentation",
@@ -16,7 +16,7 @@
   ],
   "properties": {
     "schema_version": {
-      "const": "redevplugin.source.v1"
+      "const": "redevplugin.source.v2"
     },
     "publisher": {
       "type": "object",
@@ -30,7 +30,7 @@
         }
       }
     },
-    "plugin": {
+    "app": {
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -1539,7 +1539,7 @@
       "additionalProperties": false,
       "required": [
         "locale",
-        "plugin_name",
+        "app_name",
         "summary",
         "description",
         "highlights",
@@ -1551,7 +1551,7 @@
         "locale": {
           "$ref": "#/$defs/locale"
         },
-        "plugin_name": {
+        "app_name": {
           "type": "string",
           "minLength": 1,
           "maxLength": 128
@@ -2285,5 +2285,5 @@
       }
     }
   ],
-  "description": "Editable plugin source. Authors declare a repository-local slug; the platform compiles package identity before bindings, build and hashing. This document is not installable."
+  "description": "Editable app source. Authors declare a repository-local slug; the platform compiles package identity before bindings, build and hashing. This document is not installable."
 }

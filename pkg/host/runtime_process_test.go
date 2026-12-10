@@ -160,7 +160,7 @@ func TestProcessManagerRevokesExactSessionAcrossTwoBuiltRustRuntimeShards(t *tes
 	if output, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("cargo build -p redevplugin-runtime failed: %v\n%s", err, output)
 	}
-	runtimePath := filepath.Join(repoRoot, "target", "debug", "redevplugin-runtime")
+	runtimePath := filepath.Join(hostRuntimeCargoTargetDir(repoRoot), "debug", "redevplugin-runtime")
 	if runtime.GOOS == "windows" {
 		runtimePath += ".exe"
 	}
@@ -218,7 +218,7 @@ func TestCallPluginMethodWorkerThroughBuiltRustRuntime(t *testing.T) {
 	if output, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("cargo build -p redevplugin-runtime failed: %v\n%s", err, output)
 	}
-	runtimePath := filepath.Join(repoRoot, "target", "debug", "redevplugin-runtime")
+	runtimePath := filepath.Join(hostRuntimeCargoTargetDir(repoRoot), "debug", "redevplugin-runtime")
 	if runtime.GOOS == "windows" {
 		runtimePath += ".exe"
 	}
@@ -319,7 +319,7 @@ func TestCallPluginMethodWorkerStorageMemoryHostcallThroughBuiltRustRuntime(t *t
 	if output, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("cargo build -p redevplugin-runtime failed: %v\n%s", err, output)
 	}
-	runtimePath := filepath.Join(repoRoot, "target", "debug", "redevplugin-runtime")
+	runtimePath := filepath.Join(hostRuntimeCargoTargetDir(repoRoot), "debug", "redevplugin-runtime")
 	if runtime.GOOS == "windows" {
 		runtimePath += ".exe"
 	}
@@ -448,7 +448,7 @@ func TestCallPluginMethodWorkerStorageKVMemoryHostcallThroughBuiltRustRuntime(t 
 	if output, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("cargo build -p redevplugin-runtime failed: %v\n%s", err, output)
 	}
-	runtimePath := filepath.Join(repoRoot, "target", "debug", "redevplugin-runtime")
+	runtimePath := filepath.Join(hostRuntimeCargoTargetDir(repoRoot), "debug", "redevplugin-runtime")
 	if runtime.GOOS == "windows" {
 		runtimePath += ".exe"
 	}
@@ -536,7 +536,7 @@ func TestCallPluginMethodWorkerStorageSQLiteMemoryHostcallThroughBuiltRustRuntim
 	if output, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("cargo build -p redevplugin-runtime failed: %v\n%s", err, output)
 	}
-	runtimePath := filepath.Join(repoRoot, "target", "debug", "redevplugin-runtime")
+	runtimePath := filepath.Join(hostRuntimeCargoTargetDir(repoRoot), "debug", "redevplugin-runtime")
 	if runtime.GOOS == "windows" {
 		runtimePath += ".exe"
 	}
@@ -677,4 +677,14 @@ func findRepoRootForHostTest(t *testing.T) string {
 		}
 		dir = parent
 	}
+}
+
+func hostRuntimeCargoTargetDir(root string) string {
+	if targetDir := os.Getenv("CARGO_TARGET_DIR"); targetDir != "" {
+		if !filepath.IsAbs(targetDir) {
+			targetDir = filepath.Join(root, targetDir)
+		}
+		return filepath.Clean(targetDir)
+	}
+	return filepath.Join(root, "target")
 }

@@ -44,7 +44,7 @@ func runAuthorCheck(ctx context.Context, root string, doctor bool) error {
 		}
 	}
 	if err == nil {
-		if failure := checkEnclosingRepositoryIndex(root, m.PluginID()); failure != nil {
+		if failure := checkEnclosingRepositoryIndex(root, m.AppID()); failure != nil {
 			add("REPOSITORY_INDEX_INVALID", repositoryindex.IndexPath, failure.Error())
 		}
 		directory := "generated"

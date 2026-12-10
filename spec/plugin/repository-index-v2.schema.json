@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://schemas.redevplugin.dev/plugin-api/1/repository-index-v1.schema.json",
-  "title": "ReDevPlugin repository index v1",
+  "$id": "https://schemas.redevplugin.dev/plugin-api/1/repository-index-v2.schema.json",
+  "title": "ReDevPlugin repository index v2",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -14,7 +14,7 @@
       "format": "uri-reference"
     },
     "schema_version": {
-      "const": "redevplugin.repository-index.v1"
+      "const": "redevplugin.repository-index.v2"
     },
     "targets": {
       "type": "array",
@@ -66,7 +66,7 @@
         }
       }
     },
-    "plugin": {
+    "app": {
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -108,7 +108,7 @@
       "required": [
         "ecosystem",
         "host",
-        "plugins"
+        "apps"
       ],
       "properties": {
         "ecosystem": {
@@ -117,13 +117,13 @@
         "host": {
           "$ref": "#/$defs/identifier"
         },
-        "plugins": {
+        "apps": {
           "type": "array",
           "minItems": 1,
           "maxItems": 256,
           "uniqueItems": true,
           "items": {
-            "$ref": "#/$defs/plugin"
+            "$ref": "#/$defs/app"
           }
         }
       }

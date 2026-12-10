@@ -19,7 +19,7 @@ func TestAuthorSourceCompilesWithoutMutatingAuthoredIdentity(t *testing.T) {
 		t.Fatal(err)
 	}
 	original := append([]byte(nil), source...)
-	if bytes.Contains(source, []byte("publisher_id")) || bytes.Contains(source, []byte("plugin_id")) {
+	if bytes.Contains(source, []byte("publisher_id")) || bytes.Contains(source, []byte("app_id")) {
 		t.Fatal("source contains generated identity")
 	}
 	for _, repo := range []int64{42, 43} {
@@ -31,7 +31,7 @@ func TestAuthorSourceCompilesWithoutMutatingAuthoredIdentity(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if m.PluginID() != identity.PluginID || m.Publisher.PublisherID != identity.PublisherID {
+		if m.AppID() != identity.AppID || m.Publisher.PublisherID != identity.PublisherID {
 			t.Fatal(m)
 		}
 		if _, _, err := DecodeCanonical(bytes.NewReader(canonical)); err != nil {
@@ -45,7 +45,7 @@ func TestAuthorSourceCompilesWithoutMutatingAuthoredIdentity(t *testing.T) {
 		t.Fatal("source admitted as installable manifest")
 	}
 	m, _, err := DecodeAuthorCanonical(bytes.NewReader(source))
-	if err != nil || m.PluginID() != "weather" || m.Publisher.PublisherID != "local.generated" {
+	if err != nil || m.AppID() != "weather" || m.Publisher.PublisherID != "local.generated" {
 		t.Fatal(m, err)
 	}
 }
@@ -60,10 +60,10 @@ func TestAuthorSourceRejectsAmbiguousAndAuthoredRepositoryIdentity(t *testing.T)
 		t.Fatal(err)
 	}
 	for _, change := range []func(map[string]any){
-		func(d map[string]any) { d["plugin"].(map[string]any)["slug"] = "github.repo.42.weather" },
-		func(d map[string]any) { d["plugin"].(map[string]any)["plugin_id"] = "github.repo.42.weather" },
+		func(d map[string]any) { d["app"].(map[string]any)["slug"] = "github.repo.42.weather" },
+		func(d map[string]any) { d["app"].(map[string]any)["app_id"] = "github.repo.42.weather" },
 		func(d map[string]any) { d["publisher"].(map[string]any)["publisher_id"] = "github.repo.42" },
-		func(d map[string]any) { d["plugin"].(map[string]any)["slug"] = "weather\n" },
+		func(d map[string]any) { d["app"].(map[string]any)["slug"] = "weather\n" },
 	} {
 		var doc map[string]any
 		if err := json.Unmarshal(source, &doc); err != nil {

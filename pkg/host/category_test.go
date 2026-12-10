@@ -44,7 +44,7 @@ func TestEverydayCategorySurvivesPackageInstallAndRestart(t *testing.T) {
 				if current.PluginInstanceID != record.PluginInstanceID || current.PackageHash != pkg.PackageHash || current.CanonicalManifest != record.CanonicalManifest {
 					t.Fatal("installed package identity changed")
 				}
-				if current.Manifest.Presentation.Category != manifest.PluginCategory(category) || current.Manifest.PresentationCatalog().Category.Effective() != manifest.PluginCategory(category).Effective() {
+				if current.Manifest.Presentation.Category != manifest.AppCategory(category) || current.Manifest.PresentationCatalog().Category.Effective() != manifest.AppCategory(category).Effective() {
 					t.Fatalf("installed category changed: %+v", current.Manifest.Presentation)
 				}
 				if restart == 0 {

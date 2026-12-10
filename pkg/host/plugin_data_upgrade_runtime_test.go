@@ -31,7 +31,7 @@ func TestPluginDataUpgradeThroughBuiltRustRuntime(t *testing.T) {
 	if output, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("build runtime: %v\n%s", err, output)
 	}
-	runtimePath := filepath.Join(repo, "target", "debug", "redevplugin-runtime")
+	runtimePath := filepath.Join(hostRuntimeCargoTargetDir(repo), "debug", "redevplugin-runtime")
 	if runtime.GOOS == "windows" {
 		runtimePath += ".exe"
 	}
@@ -112,7 +112,8 @@ func TestPluginDataUpgradeThroughAuthorSDK(t *testing.T) {
 	}
 	ctx := hostTestContext()
 	h, _, _ := newTestHostWithOptions(t, testHostOptions{})
-	runtimePath := filepath.Join(root, "target/debug/redevplugin-runtime")
+	targetDir := hostRuntimeCargoTargetDir(root)
+	runtimePath := filepath.Join(targetDir, "debug/redevplugin-runtime")
 	if runtime.GOOS == "windows" {
 		runtimePath += ".exe"
 	}
@@ -180,7 +181,7 @@ func TestPluginDataUpgradeThroughAuthorSDK(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	wasm, err := os.ReadFile(filepath.Join(root, "target/wasm32-unknown-unknown/release/redevplugin_data_upgrade_test_worker.wasm"))
+	wasm, err := os.ReadFile(filepath.Join(targetDir, "wasm32-unknown-unknown/release/redevplugin_data_upgrade_test_worker.wasm"))
 	if err != nil {
 		t.Fatal(err)
 	}

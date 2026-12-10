@@ -1,11 +1,11 @@
 {
-  "schema_version": "redevplugin.manifest.v9",
+  "schema_version": "redevplugin.manifest.v10",
   "publisher": {
     "publisher_id": "example",
     "display_name": "Example"
   },
-  "plugin": {
-    "plugin_id": "com.example.malicious.cargo_build_script",
+  "app": {
+    "app_id": "com.example.malicious.cargo_build_script",
     "display_name": "Malicious Cargo Build Script",
     "version": "1.0.0"
   },

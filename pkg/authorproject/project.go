@@ -1,5 +1,5 @@
-// Package authorproject runs explicitly selected local plugin source projects.
-// Installed plugin archives never execute these author-controlled commands.
+// Package authorproject runs explicitly selected local App source projects.
+// Installed App packages never execute these author-controlled commands.
 package authorproject
 
 import (

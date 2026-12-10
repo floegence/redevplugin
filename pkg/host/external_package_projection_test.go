@@ -348,17 +348,17 @@ func externalPackageProjectionFixture() (manifest.Manifest, []capabilitycontract
 		ArtifactSHA256: "sha256:" + strings.Repeat("b", 64),
 	}
 	m := manifest.Manifest{
-		SchemaVersion: manifest.SchemaVersionV9,
+		SchemaVersion: manifest.SchemaVersionV10,
 		Publisher:     manifest.Publisher{PublisherID: "example.publisher", DisplayName: "Example Publisher"},
-		Plugin: manifest.Plugin{
-			PluginID: "example.external", DisplayName: "External", Version: "2.0.1",
+		App: manifest.App{
+			AppID: "example.external", DisplayName: "External", Version: "2.0.1",
 		},
 		Presentation: manifest.PresentationSpec{
 			DefaultLocale: "en-US", Summary: "Inspect an external package.",
 			Description: []string{"Review package capabilities and source before installation."},
 			Highlights:  []string{"Verified package presentation"}, Keywords: []string{"external", "package"},
 			Localizations: []manifest.PresentationLocalizationSpec{{
-				Locale: "fr-FR", PluginName: "Externe", PublisherName: "Editeur exemple",
+				Locale: "fr-FR", AppName: "Externe", PublisherName: "Editeur exemple",
 				Summary: "Inspecter un paquet externe.", Description: []string{"Examinez les capacites et les preuves de confiance avant l'installation."},
 				Highlights: []string{"Presentation de paquet verifiee"}, Keywords: []string{"externe", "paquet"},
 				Surfaces: []manifest.LocalizedSurfacePresentation{{SurfaceID: "main", Label: "Principal"}, {SurfaceID: "background", Label: "Arriere-plan"}},
