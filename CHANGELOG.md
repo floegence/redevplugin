@@ -3,6 +3,9 @@
 ## v3.47.1
 
 - Give the release package build an isolated Cargo cache required by canonical scaffold WASM verification.
+- Require Go 1.27.5 and update `golang.org/x/net` to v0.64.0 with its pinned dependencies to address GO-2026-7038, GO-2026-7049, GO-2026-7051, and GO-2026-7052.
+- Run the macOS native Web smoke harness with the in-process GPU path and poll browser state independently of animation frames.
+- Keep CodeQL JVM temporary state inside the external test run while preserving caller-provided JVM options.
 
 ## v3.47.0
 
