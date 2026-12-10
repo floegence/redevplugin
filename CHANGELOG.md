@@ -1,5 +1,9 @@
 # Changelog
 
+## v3.47.1
+
+- Give the release package build an isolated Cargo cache required by canonical scaffold WASM verification.
+
 ## v3.47.0
 
 - Make manifest v10 with `app.app_id`, author source v2 with `app.slug`, and repository-index v2 with `apps[]` the sole current author and package identity contracts. Older admission formats are rejected.

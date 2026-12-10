@@ -217,6 +217,14 @@ test("release readback jobs install their required runtime and output directorie
   assert.ok(releaseSteps.some((step) => step.run === "npm ci"));
 });
 
+test("package build gives canonical WASM checks an isolated Cargo cache", () => {
+  const packageBuild = workflow.jobs["package-build"].steps.find(
+    (step) => step.name === "Build two npm packages and two source crates",
+  );
+  assert.equal(packageBuild.env.CARGO_HOME, "${{ runner.temp }}/redevplugin-cargo-home");
+  assert.match(packageBuild.run, /mkdir -p "\$CARGO_HOME\/registry"/);
+});
+
 test("privileged npm publication reads the release-package Node authority before setup", () => {
   const packageBuildSource = workflow.jobs["package-build"].steps.map((step) => step.run ?? "").join("\n");
   assert.match(packageBuildSource, /install -m 0644 \.node-version dist\/release-packages\/\.node-version/);

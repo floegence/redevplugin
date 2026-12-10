@@ -5,8 +5,8 @@
   "canonical_builder": "linux/amd64",
   "canonical_image": "docker.io/library/rust:1.98.0-bookworm@sha256:4e4a7e7939c17991ab35f2b8c2e67593980f771d28f6b1254b1850f860fd0c7f",
   "source_files": {
-    "Cargo.lock": "e97e599933211a0449db057c76dc483896d596acdeb187b038b64d599e0d1e93",
-    "Cargo.toml": "43a3c2560ff0e9308a5d4b1c9af9a80758a63b7d5782dffe87e7ba2e72f7fb57",
+    "Cargo.lock": "6420e8a2d4cda255ddddd2314b2d411d0643b465c0ec1a11d55abc658605d08e",
+    "Cargo.toml": "5b749a9985442d227be92114ca794d9a8493875038eaa4201661b3e2aea0d17a",
     "crates/redevplugin-worker-sdk/Cargo.toml": "c95dfafd370f24e96855e6a0ac2e3f45a2218c90e75313d41593ec9964edba23",
     "crates/redevplugin-worker-sdk/LICENSE": "c2ef56768227918d97d210272f390b19cda62865ff23829278f5c0a7cba5051b",
     "crates/redevplugin-worker-sdk/README.md": "6c9037ad2371106e86a9e0c13ff9834a5d80b2774f89d32a039bf33cbab394d0",
@@ -35,7 +35,7 @@
     "scripts/canonical_wasm_builder.mjs": "0068d7e7ca3d933c9bf5373112b9ef3d9b61dfe077071a1c3931751c0514ae86"
   },
   "artifacts": {
-    "crates/redevplugin-runtime/testdata/workload-backend.wasm": "8302efe16aff54e21b00b4f07e2f85bbf7bc730af77dc96259ce69956dbfe0cc",
-    "pkg/authoring/scaffold_assets/backend.wasm": "16d792d5881146fbfdd253432683806cbad26059d77fdfaf8f505363418fc8da"
+    "crates/redevplugin-runtime/testdata/workload-backend.wasm": "fa0ffe5b34bf08634d1b63b31536b2575341e75ba1fbf65edf283e6f814679de",
+    "pkg/authoring/scaffold_assets/backend.wasm": "17a3e90463a83dca810fd1acc2f92e25faff2bbf6e2a70005b5ab0e16a26ff61"
   }
 }

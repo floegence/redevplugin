@@ -264,7 +264,10 @@ jobs:
       - run: rustup show
       - run: rustup target add wasm32-unknown-unknown
       - name: Build two npm packages and two source crates
+        env:
+          CARGO_HOME: ${{ runner.temp }}/redevplugin-cargo-home
         run: |
+          mkdir -p "$CARGO_HOME/registry"
           node scripts/build_release_packages.mjs \
             --out-dir dist/release-packages \
             --version "${{ needs.preflight.outputs.version }}" \
