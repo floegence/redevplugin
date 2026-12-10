@@ -334,7 +334,11 @@ func TestExamplesServerBrowserSmoke(t *testing.T) {
 	waitForExamplesHealth(t, origin)
 	evidenceDir := strings.TrimSpace(os.Getenv("REDEVPLUGIN_EXAMPLES_EVIDENCE_DIR"))
 	if evidenceDir == "" {
-		evidenceDir = filepath.Join(t.TempDir(), "evidence")
+		if artifactsDir := strings.TrimSpace(os.Getenv("FLOEGENCE_TEST_ARTIFACTS")); artifactsDir != "" {
+			evidenceDir = filepath.Join(artifactsDir, "examples-server")
+		} else {
+			evidenceDir = filepath.Join(t.TempDir(), "evidence")
+		}
 	}
 	command := exec.Command("node", "internal/browserharness/examples-server-smoke.mjs")
 	command.Dir = repositoryRoot

@@ -4,15 +4,15 @@ import { createHash } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { inflateSync } from "node:zlib";
-import { chromium } from "playwright";
 import { observePageFailures } from "./examples-page-failures.mjs";
+import { launchAuthorBrowser } from "../../scripts/author_browser.mjs";
 
 const baseURL = process.env.REDEVPLUGIN_EXAMPLES_URL;
 if (!baseURL) throw new Error("REDEVPLUGIN_EXAMPLES_URL is required");
 const evidenceDir = resolve(process.env.REDEVPLUGIN_EXAMPLES_EVIDENCE_DIR || "dist/examples-evidence");
 await mkdir(evidenceDir, { recursive: true });
 
-const browser = await chromium.launch({ headless: true });
+const browser = await launchAuthorBrowser();
 const desktop = await browser.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
 let activePage = desktop;
 async function installInteractionEvidence(page) {
