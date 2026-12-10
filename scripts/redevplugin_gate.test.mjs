@@ -252,10 +252,12 @@ test("the fixed stage plan preserves original coverage and moves cheap blockers 
 
 
 test("only declared build inputs enter the execution environment", () => {
-  const env = executionEnvironment({ PATH: "/tools", GOWORK: "off", GOFLAGS: "-tags=test", RUSTFLAGS: "changed", CARGO_HOME: "/cargo", REDEVPLUGIN_TEST: "on", PLAYWRIGHT_BROWSERS_PATH: "/browser", FLOEGENCE_TEST_RUN_DIR: "/external/run", FLOEGENCE_TEST_REPORTS: "/external/reports", SSH_CONNECTION: "session 1", XDG_SESSION_ID: "session 2", SECRET_UNRELATED: "must not pass" });
+  const localBrowser = "ws://127.0.0.1:9222/devtools/browser/12345678-1234-1234-1234-123456789abc";
+  const env = executionEnvironment({ PATH: "/tools", GOWORK: "off", GOFLAGS: "-tags=test", RUSTFLAGS: "changed", CARGO_HOME: "/cargo", REDEVPLUGIN_TEST: "on", REDEVPLUGIN_LOCAL_CHROMIUM_WS: localBrowser, PLAYWRIGHT_BROWSERS_PATH: "/browser", FLOEGENCE_TEST_RUN_DIR: "/external/run", FLOEGENCE_TEST_REPORTS: "/external/reports", SSH_CONNECTION: "session 1", XDG_SESSION_ID: "session 2", SECRET_UNRELATED: "must not pass" });
   assert.equal(env.PATH, "/tools");
   assert.equal(env.GOFLAGS, "-tags=test");
   assert.equal(env.RUSTFLAGS, "changed");
+  assert.equal(env.REDEVPLUGIN_LOCAL_CHROMIUM_WS, localBrowser);
   assert.equal(env.FLOEGENCE_TEST_RUN_DIR, "/external/run");
   assert.equal(env.FLOEGENCE_TEST_REPORTS, undefined);
   assert.equal(env.SSH_CONNECTION, undefined);
