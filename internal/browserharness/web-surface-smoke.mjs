@@ -1,7 +1,8 @@
 import { build } from "esbuild";
 import { chromium } from "playwright";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
-import { resolve, join } from "node:path";
+import { resolve, join, dirname } from "node:path";
+import { createRequire } from "node:module";
 import assert from "node:assert/strict";
 import { verifyNetworkBoundary } from "./web-network-boundary.mjs";
 import { measureWebPerformance } from "./web-performance.mjs";
@@ -20,6 +21,8 @@ if (process.argv[2] === "--build") {
 } else if (process.argv[2] === "--performance") {
   await measureWebPerformance(process.argv[3]);
 } else {
+  const localBrowser = process.env.REDEVPLUGIN_LOCAL_CHROMIUM_WS;
+  if (localBrowser && !/^ws:\/\/127\.0\.0\.1:[1-9]\d{0,4}\/devtools\/browser\/[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/.test(localBrowser)) throw new Error("Expected a local qualification browser");
   const browser = await chromium.launch({ headless: true });
   const page = await browser.newPage();
   const errors = [];
@@ -205,10 +208,19 @@ if (process.argv[2] === "--build") {
       } finally { await check.close(); }
     }
     // Full Chromium supports native pointer lock; headless-shell does not.
-    const pointerBrowser = await chromium.launch({ channel: "chromium", headless: true,
-      // Full Chromium on macOS uses its own override for the profile socket directory.
-      ...(process.platform === "darwin" && process.env.TMPDIR ? {env: {...process.env, MAC_CHROMIUM_TMPDIR: process.env.MAC_CHROMIUM_TMPDIR || process.env.TMPDIR}} : {}),
-    });
+    const pointerBrowser = localBrowser
+      ? await chromium.connectOverCDP(localBrowser)
+      : await chromium.launch({ channel: "chromium", headless: true,
+        // Full Chromium on macOS uses its own override for the profile socket directory.
+        ...(process.platform === "darwin" && process.env.TMPDIR ? {env: {...process.env, MAC_CHROMIUM_TMPDIR: process.env.MAC_CHROMIUM_TMPDIR || process.env.TMPDIR}} : {}),
+      });
+    if (localBrowser) {
+      const require = createRequire(import.meta.url);
+      const browsersPath = resolve(dirname(require.resolve("playwright-core/package.json")), "browsers.json");
+      const pinned = JSON.parse(await readFile(browsersPath, "utf8")).browsers.find(entry => entry.name === "chromium");
+      assert.ok(pinned, "Playwright must pin the qualification Chromium version");
+      assert.equal(pointerBrowser.version(), pinned.browserVersion, "qualification must use the pinned Chromium version");
+    }
     const plain = await pointerBrowser.newPage();
     try {
       await plain.goto(process.argv[3] + "?mode=plain");
@@ -255,7 +267,10 @@ if (process.argv[2] === "--build") {
       const close = await plain.evaluate(() => globalThis.testSlots[0].requestClose());
       assert.equal(close.quiesce.outcome, "acknowledged");
       await plain.evaluate(() => globalThis.testSlots[1].close());
-    } finally { await pointerBrowser.close(); }
+    } finally {
+      await plain.close();
+      await pointerBrowser.close();
+    }
     const comments = await browser.newPage();
     try {
       await comments.goto(process.argv[3] + "?mode=context-menu");
