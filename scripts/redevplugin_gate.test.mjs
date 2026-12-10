@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, chmodSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { hostname, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
@@ -291,5 +291,47 @@ test("browser smoke workloads each own the existing bounded Go test deadline", (
     assert.equal(matching.length, 1);
     assert.ok(matching[0].includes("-run '^" + name + "$'"));
     assert.ok(matching[0].includes("-timeout=10m"));
+  }
+});
+
+test("CodeQL runs require external temporary storage and keep JVM state there", (t) => {
+  const root = mkdtempSync(join(tmpdir(), "redevplugin-codeql-test-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const cli = join(root, "codeql.mjs");
+  const log = join(root, "codeql-environment.jsonl");
+  const temporaryDirectory = join(root, "run-tmp");
+  mkdirSync(temporaryDirectory);
+  writeFileSync(cli, `#!/usr/bin/env node
+import { appendFileSync, writeFileSync } from "node:fs";
+const args = process.argv.slice(2);
+appendFileSync(process.env.CODEQL_ENV_LOG, JSON.stringify({ args, javaToolOptions: process.env.JAVA_TOOL_OPTIONS }) + "\\n");
+if (args[0] === "version") {
+  process.stdout.write(JSON.stringify({ version: "2.27.3" }));
+} else if (args[0] === "database" && args[1] === "analyze") {
+  const output = args.find((arg) => arg.startsWith("--output=")).slice("--output=".length);
+  writeFileSync(output, JSON.stringify({ runs: [{ results: [], invocations: [{ executionSuccessful: true }] }] }));
+}
+`);
+  chmodSync(cli, 0o700);
+
+  const script = new URL("./check_redevplugin_codeql.sh", import.meta.url);
+  const environment = {
+    ...process.env,
+    REDEVPLUGIN_CODEQL_CLI: cli,
+    REDEVPLUGIN_GATE_EVIDENCE_DIR: join(root, "evidence"),
+    CODEQL_ENV_LOG: log,
+    JAVA_TOOL_OPTIONS: "-Dredevplugin-test=preserved",
+    TMPDIR: temporaryDirectory,
+  };
+  const missingTmpdirEnvironment = { ...environment };
+  delete missingTmpdirEnvironment.TMPDIR;
+  assert.throws(() => execFileSync("bash", [script.pathname], { env: missingTmpdirEnvironment, stdio: "pipe" }), { status: 1 });
+  assert.throws(() => readFileSync(log), { code: "ENOENT" });
+
+  execFileSync("bash", [script.pathname], { env: environment, stdio: "pipe" });
+  const calls = readFileSync(log, "utf8").trim().split("\n").map((line) => JSON.parse(line));
+  assert.equal(calls.length, 9);
+  for (const { javaToolOptions } of calls) {
+    assert.equal(javaToolOptions, `-Dredevplugin-test=preserved -Djava.io.tmpdir=${temporaryDirectory} -Duser.home=${temporaryDirectory}`);
   }
 });

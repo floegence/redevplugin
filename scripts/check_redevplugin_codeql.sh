@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+if [[ -z "${TMPDIR:-}" ]]; then
+  echo 'TMPDIR must point to the external test run directory' >&2
+  exit 1
+fi
+export JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:+$JAVA_TOOL_OPTIONS }-Djava.io.tmpdir=$TMPDIR -Duser.home=$TMPDIR"
+
 cli=${REDEVPLUGIN_CODEQL_CLI:-codeql}
 version=$("$cli" version --format=json | node -p 'JSON.parse(require("fs").readFileSync(0,"utf8")).version')
 if [[ $version != 2.27.3 ]]; then
