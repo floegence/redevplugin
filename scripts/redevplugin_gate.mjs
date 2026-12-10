@@ -173,6 +173,7 @@ export function verifyBaselines(root) {
 }
 export function executionEnvironment(input) {
   const names = new Set(["HOME", "PATH", "SHELL", "USER", "LOGNAME", "TMPDIR", "TMP", "TEMP", "LANG", "LANGUAGE", "TZ", "CC", "CXX", "AR", "CFLAGS", "CPPFLAGS", "CXXFLAGS", "LDFLAGS", "PKG_CONFIG_PATH", "LD_LIBRARY_PATH", "DYLD_LIBRARY_PATH", "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY", "http_proxy", "https_proxy", "all_proxy", "no_proxy", "CI", "DISPLAY", "WAYLAND_DISPLAY", "XDG_RUNTIME_DIR", "DBUS_SESSION_BUS_ADDRESS"]);
+  names.add("FLOEGENCE_TEST_RUN_DIR");
   for (const key of ["XDG_CACHE_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME", "COREPACK_HOME"]) names.add(key);
   return Object.fromEntries(Object.entries(input).filter(([key]) => names.has(key) || /^(?:GO[A-Z_]|CGO_|RUST|CARGO_|NODE_|npm_config_|NPM_CONFIG_|REDEVPLUGIN_|PLAYWRIGHT_|LC_|DOCKER_)/.test(key)).sort(([a], [b]) => a.localeCompare(b)));
 }
