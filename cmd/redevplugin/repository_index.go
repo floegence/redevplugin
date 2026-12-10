@@ -27,10 +27,10 @@ func runRepositoryIndex(args []string) error {
 		return err
 	}
 	type entry struct {
-		Ecosystem   string                 `json:"ecosystem"`
-		Host        string                 `json:"host"`
-		App         repositoryindex.App    `json:"app"`
-		EntrySHA256 string                 `json:"entry_sha256"`
+		Ecosystem   string              `json:"ecosystem"`
+		Host        string              `json:"host"`
+		App         repositoryindex.App `json:"app"`
+		EntrySHA256 string              `json:"entry_sha256"`
 	}
 	entries := make([]entry, 0, len(repo.Entries))
 	for _, item := range repo.Entries {

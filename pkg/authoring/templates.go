@@ -48,7 +48,7 @@ type scaffoldAppV10 struct {
 
 type scaffoldPresentationV10 struct {
 	Category manifest.AppCategory `json:"category"`
-	Locales  map[string]string       `json:"locales"`
+	Locales  map[string]string    `json:"locales"`
 }
 
 type scaffoldWorkerV9 struct {

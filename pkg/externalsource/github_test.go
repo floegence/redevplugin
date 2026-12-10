@@ -15,13 +15,13 @@ import (
 )
 
 type fakeGitHubClient struct {
-	indexAppID    string
-	release       GitHubRelease
-	afterRelease  *GitHubRelease
-	afterError    error
-	latestCalls   int
-	byTagCalls    int
-	requestedTag  string
+	indexAppID   string
+	release      GitHubRelease
+	afterRelease *GitHubRelease
+	afterError   error
+	latestCalls  int
+	byTagCalls   int
+	requestedTag string
 }
 
 func (client *fakeGitHubClient) LatestRelease(context.Context, string, string) (GitHubRelease, error) {

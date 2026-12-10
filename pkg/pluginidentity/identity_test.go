@@ -15,8 +15,8 @@ func TestGitHubIdentityBindsRepositoryAndSlug(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, v := range []struct {
-		repo        int64
-		pub, app    string
+		repo     int64
+		pub, app string
 	}{
 		{42, id.PublisherID, id.AppID}, {1289352675, "com.redeven.official", id.AppID},
 		{1289352675, id.PublisherID, "github.repo.12893526750.mind-map"}, {1289352675, id.PublisherID, "github.repo.01289352675.mind-map"},

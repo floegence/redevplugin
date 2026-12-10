@@ -42,7 +42,7 @@ const (
 	ManagementActionInvokeIntent               ManagementAction = "intent.invoke"
 	ManagementActionImportLocalPackage         ManagementAction = "plugin.import_local_package"
 	ManagementActionSetAutomaticUpdates        ManagementAction = "plugin.set_automatic_updates"
-	ManagementActionListRepositoryApps      ManagementAction = "app.list_repository_apps"
+	ManagementActionListRepositoryApps         ManagementAction = "app.list_repository_apps"
 	ManagementActionInspectExternalPackage     ManagementAction = "plugin.inspect_external_package"
 	ManagementActionInstallInspectedPackage    ManagementAction = "plugin.install_inspected_package"
 	ManagementActionUpdateLocalPackage         ManagementAction = "plugin.update_local_package"
