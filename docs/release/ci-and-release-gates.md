@@ -50,6 +50,8 @@ rewrite them implicitly. Package
 publication also verifies the scaffold before packing source artifacts, and the
 package job installs the pinned WASM target before that check.
 
+Rust source packaging uses a fresh Cargo home and `cargo fetch --locked` against crates.io. The isolated test registry uses the official sparse index records fetched by that same pinned Cargo toolchain. Each dependency's index checksum and archive hash must match its exact source, name and version in `Cargo.lock`. Missing, ambiguous or unknown index formats stop the build. This avoids downloading the same index again during browser tests and packaging; public registry verification after publication still reads the published coordinates independently.
+
 The authoritative complete gate runs on a stable feature candidate and through
 the exact-main local pre-push hook:
 

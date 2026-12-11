@@ -76,7 +76,7 @@ export async function buildRustSourcePackages({ allowDirty = true, keepTemporary
       "--format-version",
       "1",
     ], { cwd: root, env: seedEnvironment }));
-    await seedExternalRegistry({ cargoHome, registryRoot, workspaceMetadata });
+    seedExternalRegistry({ cargoHome, registryRoot, workspaceMetadata });
     writeCargoSourceReplacement(cargoHome, registryRoot);
 
     const packageEnvironment = cargoEnvironment(cargoHome, {
@@ -240,88 +240,48 @@ export function writeRegistryEntry(registryRoot, entry) {
   writeFileSync(path, `${current.map((value) => JSON.stringify(value)).join("\n")}\n`);
 }
 
-async function seedExternalRegistry({ cargoHome, registryRoot, workspaceMetadata }) {
-  const packages = workspaceMetadata.packages
-    .filter(({ source }) => source === "registry+https://github.com/rust-lang/crates.io-index")
-    .sort((left, right) => `${left.name}@${left.version}`.localeCompare(`${right.name}@${right.version}`));
-  const cacheDirectories = readdirSync(join(cargoHome, "registry", "cache"), { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => join(cargoHome, "registry", "cache", entry.name));
-
-  for (let offset = 0; offset < packages.length; offset += 8) {
-    const batch = packages.slice(offset, offset + 8);
-    const entries = await Promise.all(batch.map(async (pkg) => {
-      const filename = `${pkg.name}-${pkg.version}.crate`;
-      const matches = cacheDirectories
-        .map((directory) => join(directory, filename))
-        .filter((path) => existsSync(path));
-      if (matches.length !== 1) throw new Error(`Cargo cache must contain exactly one ${filename}`);
-      const archiveBytes = readFileSync(matches[0]);
-      const indexEntry = await readOfficialIndexEntry(pkg.name, pkg.version);
-      if (indexEntry.cksum !== sha256(archiveBytes)) {
-        throw new Error(`official checksum mismatch for ${pkg.name}@${pkg.version}`);
-      }
-      return { pkg, archivePath: matches[0], indexEntry };
-    }));
-    for (const { pkg, archivePath, indexEntry } of entries) {
-      cpSync(archivePath, join(registryRoot, `${pkg.name}-${pkg.version}.crate`));
-      writeRegistryEntry(registryRoot, indexEntry);
+function seedExternalRegistry({ cargoHome, registryRoot, workspaceMetadata }) {
+  const source = "index.crates.io-1949cf8c6b5b557f";
+  const locks = JSON.parse(run("python3", ["-I", "-c", [
+    "import json, sys, tomllib",
+    "with open('Cargo.lock', 'rb') as lock: packages = tomllib.load(lock)['package']",
+    "print(json.dumps({p['name'] + '@' + p['version']: p['checksum'] for p in packages if p.get('source') == sys.argv[1]}))",
+  ].join("\n"), OFFICIAL_REGISTRY_SOURCE]));
+  for (const pkg of workspaceMetadata.packages.filter(({ source }) => source === OFFICIAL_REGISTRY_SOURCE)) {
+    const coordinate = `${pkg.name}@${pkg.version}`;
+    const filename = `${pkg.name}-${pkg.version}.crate`;
+    const archive = join(cargoHome, "registry/cache", source, filename);
+    const index = join(cargoHome, "registry/index", source, ".cache", registryIndexPath(pkg.name));
+    const info = lstatSync(index);
+    if (!info.isFile() || info.size > MAX_INDEX_BYTES) throw new Error(`invalid official Cargo index for ${coordinate}`);
+    const entry = exactSparseIndexEntry(readFileSync(index), pkg.name, pkg.version);
+    if (!/^[0-9a-f]{64}$/.test(locks[coordinate] ?? "") || entry.cksum !== locks[coordinate] || sha256(readFileSync(archive)) !== locks[coordinate]) {
+      throw new Error(`locked official checksum mismatch for ${coordinate}`);
     }
+    cpSync(archive, join(registryRoot, filename));
+    writeRegistryEntry(registryRoot, entry);
   }
 }
 
-async function readOfficialIndexEntry(name, version) {
-  const url = `https://index.crates.io/${registryIndexPath(name)}`;
-  const response = await fetchOfficialRegistryIndex(url);
-  const length = Number(response.headers.get("content-length") ?? "0");
-  if (length > MAX_INDEX_BYTES) throw new Error(`registry index entry for ${name} is oversized`);
-  const text = await response.text();
-  if (Buffer.byteLength(text) > MAX_INDEX_BYTES) {
-    throw new Error(`registry index entry for ${name} is oversized`);
+export function exactSparseIndexEntry(bytes, name, version) {
+  if (bytes.length > MAX_INDEX_BYTES || !bytes.subarray(0, 5).equals(Buffer.from([3, 2, 0, 0, 0]))) {
+    throw new Error(`unknown Cargo sparse index format for ${name}`);
   }
-  const matches = text
-    .split("\n")
-    .filter(Boolean)
-    .map((line) => JSON.parse(line))
-    .filter((entry) => entry.name === name && entry.vers === version);
-  if (matches.length !== 1) throw new Error(`official registry omitted exact ${name}@${version}`);
-  return matches[0];
-}
-
-export async function fetchOfficialRegistryIndex(url, {
-  fetchImpl = fetch,
-  retryDelaysMs = [0, 250, 1_000, 2_000],
-  timeoutMs = 10_000,
-} = {}) {
-  let lastFailure;
-  for (let attempt = 0; attempt < retryDelaysMs.length; attempt += 1) {
-    const delay = retryDelaysMs[attempt];
-    if (delay > 0) await new Promise((resolveDelay) => setTimeout(resolveDelay, delay));
-    let response;
-    try {
-      response = await fetchImpl(url, {
-        redirect: "error",
-        signal: AbortSignal.timeout(timeoutMs),
-      });
-      if (response.ok) {
-        const body = await response.arrayBuffer();
-        return new Response(body, {
-          status: response.status,
-          statusText: response.statusText,
-          headers: response.headers,
-        });
-      }
-    } catch (error) {
-      lastFailure = error;
-      continue;
+  const fields = new TextDecoder("utf-8", { fatal: true }).decode(bytes.subarray(5)).split("\0");
+  if (fields.length < 4 || fields.length % 2 !== 0 || fields.at(-1) !== "" || !fields[0]) {
+    throw new Error(`incomplete Cargo sparse index for ${name}`);
+  }
+  let match;
+  for (let index = 1; index < fields.length - 1; index += 2) {
+    if (fields[index] !== version) continue;
+    const entry = JSON.parse(fields[index + 1]);
+    if (match || entry.name !== name || entry.vers !== version || !/^[0-9a-f]{64}$/.test(entry.cksum ?? "")) {
+      throw new Error(`invalid exact official registry entry ${name}@${version}`);
     }
-    const retryable = response.status === 429 || (response.status >= 500 && response.status <= 599);
-    if (!retryable) throw new Error(`official registry index returned ${response.status}`);
-    lastFailure = new Error(`official registry index returned ${response.status}`);
+    match = entry;
   }
-  throw new Error("official registry index remained unavailable after bounded retries", {
-    cause: lastFailure,
-  });
+  if (!match) throw new Error(`official registry omitted exact ${name}@${version}`);
+  return match;
 }
 
 function registerPackage({ registryRoot, archivePath, packageMetadata, checksum }) {

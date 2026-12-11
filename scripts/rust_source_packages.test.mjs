@@ -12,68 +12,23 @@ import {
   assertSafePackageMemberSizes,
   assertSafePackagedFile,
   buildRustSourcePackages,
-  fetchOfficialRegistryIndex,
+  exactSparseIndexEntry,
   rustSourcePackages,
   validateSourcePackageMetadata,
   writeRegistryEntry,
 } from "./rust_source_packages.mjs";
 
-test("official registry reads retry only transient failures within a closed budget", async () => {
-  let attempts = 0;
-  const response = await fetchOfficialRegistryIndex("https://index.crates.io/example", {
-    retryDelaysMs: [0, 0, 0],
-    fetchImpl: async () => {
-      attempts += 1;
-      if (attempts === 1) throw new Error("connect timeout");
-      if (attempts === 2) return new Response(null, { status: 503 });
-      return new Response("registry entry", { status: 200 });
-    },
-  });
-  assert.equal(response.status, 200);
-  assert.equal(await response.text(), "registry entry");
-  assert.equal(attempts, 3);
-
-  attempts = 0;
-  const recoveredBody = await fetchOfficialRegistryIndex("https://index.crates.io/interrupted", {
-    retryDelaysMs: [0, 0],
-    fetchImpl: async () => {
-      attempts += 1;
-      if (attempts === 1) {
-        return {
-          ok: true,
-          status: 200,
-          statusText: "OK",
-          headers: new Headers(),
-          async arrayBuffer() {
-            throw new DOMException("response body interrupted", "TimeoutError");
-          },
-        };
-      }
-      return new Response("complete registry entry", { status: 200 });
-    },
-  });
-  assert.equal(await recoveredBody.text(), "complete registry entry");
-  assert.equal(attempts, 2);
-
-  attempts = 0;
-  await assert.rejects(() => fetchOfficialRegistryIndex("https://index.crates.io/missing", {
-    retryDelaysMs: [0, 0, 0],
-    fetchImpl: async () => {
-      attempts += 1;
-      return new Response(null, { status: 404 });
-    },
-  }), /returned 404/);
-  assert.equal(attempts, 1);
-
-  attempts = 0;
-  await assert.rejects(() => fetchOfficialRegistryIndex("https://index.crates.io/down", {
-    retryDelaysMs: [0, 0, 0],
-    fetchImpl: async () => {
-      attempts += 1;
-      throw new Error("connect timeout");
-    },
-  }), /remained unavailable/);
-  assert.equal(attempts, 3);
+test("isolated packaging reads exactly the locked official sparse coordinate", () => {
+  const entry = { name: "example", vers: "2.0.0", cksum: "a".repeat(64), deps: [], yanked: false };
+  const record = (value) => `${value.vers}\0${JSON.stringify(value)}\0`;
+  const index = (payload) => Buffer.concat([Buffer.from([3, 2, 0, 0, 0]), Buffer.from(`etag: test\0${payload}`)]);
+  const bytes = index(record({ ...entry, vers: "1.0.0" }) + record(entry));
+  assert.deepEqual(exactSparseIndexEntry(bytes, "example", "2.0.0"), entry);
+  for (const invalid of [bytes.subarray(1), bytes.subarray(0, -1), index(record(entry) + record(entry)),
+    index(record({ ...entry, name: "other" })), index(record({ ...entry, cksum: "broken" })),
+    index(record({ ...entry, vers: "1.0.0" })), index(`2.0.0\0${JSON.stringify({ ...entry, vers: "3.0.0" })}\0`)]) {
+    assert.throws(() => exactSparseIndexEntry(invalid, "example", "2.0.0"));
+  }
 });
 
 test("Cargo metadata build-code policy accepts inert manifests and rejects executable hooks", () => {
