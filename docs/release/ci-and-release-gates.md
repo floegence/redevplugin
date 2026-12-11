@@ -16,7 +16,7 @@ and the policy that keeps complex work out of cloud CI. It does not install
 browsers, run Docker, build packages, or execute the complete tests.
 
 Local pre-push scans the committed source with the CodeQL CLI bundle 2.27.3.
-Install the bundle in `PATH` or set `REDEVPLUGIN_CODEQL_CLI` to its executable.
+Use the [platform-specific bundle](https://github.com/github/codeql-action/releases/tag/codeql-bundle-v2.27.3), verify the archive digest, and extract the complete archive including its query packs. The standalone CLI reports the same version but does not include those packs. Put the bundled CLI in `PATH` or set `REDEVPLUGIN_CODEQL_CLI` to its executable.
 The Actions, Go, JavaScript/TypeScript and Rust code-scanning suites produce
 SARIF reports in the gate evidence directory under `codeql/`. Go uses autobuild.
 Extraction, analysis and invalid report errors fail the gate. Each report retains
