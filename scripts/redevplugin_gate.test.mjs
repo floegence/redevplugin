@@ -258,6 +258,9 @@ test("only declared build inputs enter the execution environment", () => {
   assert.equal(env.GOFLAGS, "-tags=test");
   assert.equal(env.RUSTFLAGS, "changed");
   assert.equal(env.REDEVPLUGIN_LOCAL_CHROMIUM_WS, localBrowser);
+  assert.deepEqual(executionEnvironment({ CHROME_DEVEL_SANDBOX: "/trusted/chrome-sandbox", XDG_CONFIG_HOME: "/run/config", CHROME_EXTRA_ARGS: "arbitrary" }), {
+    CHROME_DEVEL_SANDBOX: "/trusted/chrome-sandbox", XDG_CONFIG_HOME: "/run/config",
+  });
   assert.equal(env.FLOEGENCE_TEST_RUN_DIR, "/external/run");
   assert.equal(env.FLOEGENCE_TEST_ARTIFACTS, "/external/artifacts");
   assert.equal(env.FLOEGENCE_TEST_REPORTS, undefined);

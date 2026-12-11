@@ -175,7 +175,7 @@ export function executionEnvironment(input) {
   const names = new Set(["HOME", "PATH", "SHELL", "USER", "LOGNAME", "TMPDIR", "TMP", "TEMP", "LANG", "LANGUAGE", "TZ", "CC", "CXX", "AR", "CFLAGS", "CPPFLAGS", "CXXFLAGS", "LDFLAGS", "PKG_CONFIG_PATH", "LD_LIBRARY_PATH", "DYLD_LIBRARY_PATH", "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY", "http_proxy", "https_proxy", "all_proxy", "no_proxy", "CI", "DISPLAY", "WAYLAND_DISPLAY", "XDG_RUNTIME_DIR", "DBUS_SESSION_BUS_ADDRESS"]);
   names.add("FLOEGENCE_TEST_RUN_DIR");
   names.add("FLOEGENCE_TEST_ARTIFACTS");
-  for (const key of ["XDG_CACHE_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME", "COREPACK_HOME"]) names.add(key);
+  for (const key of ["XDG_CACHE_HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME", "COREPACK_HOME", "CHROME_DEVEL_SANDBOX"]) names.add(key);
   return Object.fromEntries(Object.entries(input).filter(([key]) => names.has(key) || /^(?:GO[A-Z_]|CGO_|RUST|CARGO_|NODE_|npm_config_|NPM_CONFIG_|REDEVPLUGIN_|PLAYWRIGHT_|LC_|DOCKER_)/.test(key)).sort(([a], [b]) => a.localeCompare(b)));
 }
 export function normalizedGoConfiguration(configuration) {
@@ -188,6 +188,12 @@ function environmentIdentity(root, mode) {
   ].map(([name, args]) => [name, command(root, name, args)]));
   const configFiles = [join(os.homedir(), ".cargo/config"), join(os.homedir(), ".cargo/config.toml"), join(process.env.CARGO_HOME ?? join(os.homedir(), ".cargo"), "config"), join(process.env.CARGO_HOME ?? join(os.homedir(), ".cargo"), "config.toml"), join(os.homedir(), ".npmrc"), "/etc/os-release", "/proc/sys/kernel/random/boot_id"];
   const configurations = configFiles.map((path) => [path, existsSync(path) ? pathDigest(path) : null]);
+  if (process.env.CHROME_DEVEL_SANDBOX) {
+    const helper = realpathSync(process.env.CHROME_DEVEL_SANDBOX);
+    const info = lstatSync(helper);
+    if (!info.isFile() || info.uid !== 0 || (info.mode & 0o4777) !== 0o4755) throw new Error("Chromium sandbox helper must be a root-owned 4755 executable");
+    configurations.push([helper, pathDigest(helper)]);
+  }
   const env = executionEnvironment(process.env);
   const require = createRequire(join(root, "package.json"));
   const chromium = require("playwright").chromium;
