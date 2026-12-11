@@ -22,7 +22,7 @@ try{
   const project=join(root,template),begin=performance.now();
   run(cli,["init","dev-example-"+template,"Consumer "+template,project,"--template",template]);
   // Consume actual package archives through npm; never add source aliases.
-  run("npm",["install","--no-save","--no-audit","--no-fund",...tarballs],project);
+  run("npm",["install","--no-save","--no-audit","--no-fund","--prefer-offline",...tarballs],project);
   run(cli,["doctor",project]);
   const report=JSON.parse(run(cli,["test",project]));
   assert.equal(report.ok,true);assert.equal(report.stages.find(stage=>stage.name==="typecheck").status,"passed");
