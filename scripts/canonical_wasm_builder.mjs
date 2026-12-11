@@ -255,9 +255,11 @@ async function buildDockerArtifacts(root, rustVersion, targets, environment) {
       "--mount", `type=bind,src=${hostWasmTarget},dst=${containerWasmTarget},readonly`,
       "--mount", `type=bind,src=${hostCargoRegistry},dst=/out/cargo-home/registry,readonly`,
       "--env", `RUSTUP_TOOLCHAIN=${rustVersion}`,
+      "--env", "HOME=/out",
       "-w", "/repo",
       image,
-      "bash", "-c", script,
+      "bash", "-c", 'exec setpriv --reuid="$(stat -c %u /out)" --regid="$(stat -c %g /out)" --clear-groups --no-new-privs bash -c "$1"',
+      "canonical-wasm", script,
     ], `build canonical WASM artifacts with ${image}`, root, environment);
     return await readArtifacts(outputRoot, targets);
   } finally {

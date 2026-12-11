@@ -32,7 +32,7 @@
     "examples/workers/weather/src/lib.rs": "60bc80b4f1a3aacd10593b9eec8fbd16177375017f703f1e5844e7e58a883fe1",
     "rust-toolchain.toml": "07487db9d6b45de2f308f9fb578c9c46041381c3ee44ef782eca64150a394772",
     "scripts/build_example_plugins.mjs": "01f0e0a79ecdb4ecdf008548e7010755584b1f67506d3e2d2ade4cb65860fa37",
-    "scripts/canonical_wasm_builder.mjs": "0068d7e7ca3d933c9bf5373112b9ef3d9b61dfe077071a1c3931751c0514ae86"
+    "scripts/canonical_wasm_builder.mjs": "927d6f85a274a35a832507819d0e9d7c29988f45822d2c396fd7e149fc8c7d58"
   },
   "artifacts": {
     "examples/plugins/memos/workers/memos.wasm": "e58c31ea0e1568a53ca28ca700fae903c2a85591237b41fb4781717d1c67b340",

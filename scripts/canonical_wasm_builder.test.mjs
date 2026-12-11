@@ -128,6 +128,7 @@ test("canonical Docker builds are offline and use read-only prepared inputs", as
   assert.match(source, /"--network", "none"/);
   assert.match(source, /hostWasmTarget.*readonly/);
   assert.match(source, /hostCargoRegistry.*readonly/);
+  assert.ok(source.includes('setpriv --reuid="$(stat -c %u /out)" --regid="$(stat -c %g /out)" --clear-groups --no-new-privs'));
   assert.match(source, /export CARGO_TARGET_DIR=\/out\/cargo-target/);
   assert.doesNotMatch(source, /CARGO_TARGET_DIR=\/tmp/);
   assert.match(source, /cargo build --offline --locked/);

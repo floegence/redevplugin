@@ -32,7 +32,7 @@
     "internal/scaffoldworker/src/lib.rs": "88c030e7981ce318dbba39c8e27aa4a8297204a46fd5af8f57c9bb2e208954f5",
     "rust-toolchain.toml": "07487db9d6b45de2f308f9fb578c9c46041381c3ee44ef782eca64150a394772",
     "scripts/build_scaffold_assets.mjs": "17b7f2be7996001f613a883ff02c7d22f227ccf0c18b8f03116901d1f159dcff",
-    "scripts/canonical_wasm_builder.mjs": "0068d7e7ca3d933c9bf5373112b9ef3d9b61dfe077071a1c3931751c0514ae86"
+    "scripts/canonical_wasm_builder.mjs": "927d6f85a274a35a832507819d0e9d7c29988f45822d2c396fd7e149fc8c7d58"
   },
   "artifacts": {
     "crates/redevplugin-runtime/testdata/workload-backend.wasm": "fa0ffe5b34bf08634d1b63b31536b2575341e75ba1fbf65edf283e6f814679de",
