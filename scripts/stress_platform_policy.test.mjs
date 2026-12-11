@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 const script = readFileSync(new URL("./check_redevplugin_stress.sh", import.meta.url), "utf8");
+const goVersion = readFileSync(new URL("../go.mod", import.meta.url), "utf8").match(/^go ([0-9.]+)$/mu)?.[1];
 
 test("core race partitions cover every package and propagate each failure", () => {
   const capacity = "TestHostOwnedSessionFinalizationReusesFenceCapacity";
@@ -37,7 +38,8 @@ test("core race partitions cover every package and propagate each failure", () =
 });
 
 test("non-Linux stress evidence runs the Linux-only revoke contract in a pinned container", () => {
-  assert.match(script, /PINNED_GO_LINUX_IMAGE="docker\.io\/library\/golang@sha256:[0-9a-f]{64}"/);
+  assert.ok(goVersion);
+  assert.match(script, new RegExp(`PINNED_GO_LINUX_IMAGE="docker\\.io/library/golang:${goVersion.replaceAll(".", "\\.")}@sha256:[0-9a-f]{64}"`, "u"));
   assert.match(script, /arm64\|aarch64\)[\s\S]*platform="linux\/arm64"/);
   assert.match(script, /x86_64\|amd64\)[\s\S]*platform="linux\/amd64"/);
   assert.match(script, /src=\$ROOT_DIR,dst=\/repo,readonly/);
