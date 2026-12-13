@@ -3964,6 +3964,11 @@ func TestRefreshEnabledPluginFailurePublishesStableRecoveryReason(t *testing.T) 
 	}{
 		{name: "canceled", cause: context.Canceled, reason: refreshFailureReasonRecoveryCanceled, action: refreshFailureActionRetry},
 		{name: "deadline", cause: context.DeadlineExceeded, reason: refreshFailureReasonRecoveryTimeout, action: refreshFailureActionRetry},
+		{name: "unconfigured", cause: ErrPluginRuntimeNotConfigured, reason: "runtime_unavailable", action: "contact_admin"},
+		{name: "unavailable", cause: runtimeclient.ErrRuntimeNotReady, reason: "runtime_unavailable", action: "retry"},
+		{name: "runtime", cause: ErrPluginRuntimeIncompatible, reason: "runtime_incompatible", action: "contact_admin"},
+		{name: "policy", cause: security.ErrPolicyDenied, reason: "policy_restricted", action: "contact_admin"},
+		{name: "permission", cause: permissions.ErrPermissionDenied, reason: "permission_required", action: "review_permissions"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

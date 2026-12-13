@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { appCategories, resolveAppCategory } from "../src/category.js";
 
 test("categories match package and author schemas with an explicit default", () => {
-  for (const name of ["manifest-v10", "source-manifest", "stored-manifest"]) {
+  for (const name of ["manifest-v10", "source-manifest"]) {
     const schema = JSON.parse(readFileSync(new URL(`../../../../spec/plugin/${name}.schema.json`, import.meta.url), "utf8"));
     assert.deepEqual(schema.properties.presentation.properties.category.enum, [...appCategories]);
   }

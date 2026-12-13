@@ -72,7 +72,6 @@ const expectedCanonicalContracts = [
   "contract:plugin/source-manifest.schema.json",
   "contract:plugin/standalone-schedule-handoff.json",
   "contract:plugin/storage-control.schema.json",
-  "contract:plugin/stored-manifest.schema.json",
   "contract:plugin/surface-methods.schema.json",
   "contract:plugin/surface-resources-fixtures.json",
   "contract:plugin/surface-resources.schema.json",

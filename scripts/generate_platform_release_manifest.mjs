@@ -52,7 +52,6 @@ const canonicalContractPaths = Object.freeze([
   "plugin/source-manifest.schema.json",
   "plugin/standalone-schedule-handoff.json",
   "plugin/storage-control.schema.json",
-  "plugin/stored-manifest.schema.json",
   "plugin/surface-methods.schema.json",
   "plugin/surface-resources-fixtures.json",
   "plugin/surface-resources.schema.json",

@@ -1,5 +1,11 @@
 # Changelog
 
+## v3.48.0
+
+- Use a single manifest v10 contract for packages, installed records and version history. Pre-release state with other package formats must be reconciled offline before opening it. No legacy reader or in-place package rewriting is included.
+- Share package admission across inventory, startup, prewarming and execution. Report actionable recovery reasons separately from the user's enabled preference.
+- Expose `action_state.can_check_for_update` from the original source resolver. File uploads require a new candidate, not an online check. The inspected update and commit path is unchanged.
+
 ## v3.47.1
 
 - Give the release package build an isolated Cargo cache required by canonical scaffold WASM verification.

@@ -71,8 +71,7 @@
     "check:web": "npm run test:contracts && npm run performance-contract:test && npm run lint && npm run typecheck && npm run browser-harness:typecheck && npm run scaffold:typecheck && npm run build && npm run examples:typecheck && npm run canonical-wasm:test && npm run memos-markdown:test && npm run examples:check && npm run ui-package:check && npm run test:ui && npm run test:browser-harness && npm run test:browser-harness:smoke && npm run property-gates",
     "data-upgrade:generate": "node scripts/generate_data_upgrade_contract.mjs",
     "data-upgrade:check": "node scripts/generate_data_upgrade_contract.mjs --check",
-    "stored-manifest:generate": "node scripts/generate_stored_manifest.mjs",
-    "stored-manifest:check": "node scripts/generate_stored_manifest.mjs --check && node --test scripts/stored_manifest_contract.test.mjs",
+    "stored-manifest:check": "node --test scripts/stored_manifest_contract.test.mjs",
     "agent-work:check": "go run ./internal/agentcontractgenerate --check"
   },
   "devDependencies": {

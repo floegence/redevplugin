@@ -21,8 +21,8 @@ capabilities.
   `redevplugin-worker-sdk`
 - App author compatibility: manifest v10 with `app.app_id`, source v2 with
   `app.slug`, repository-index v2 with `apps[]`, and `plugin_api=1`. Older
-  admission formats are rejected. The bounded v9 reader supports only
-  read-only inventory of retained historical packages.
+  formats are rejected, including in installed records and version history.
+  Reconcile unsupported pre-release installations offline before upgrading.
 - Host/runtime compatibility: `internal_wire=1`, checked once by the exact
   Hello/HelloAck handshake. Ordinary frames carry no version field.
 - Canonical contracts use fixed paths, including
@@ -197,11 +197,11 @@ an English fallback or mix locales within one resolved presentation.
 - Contract tests that keep the Go HTTP route set, OpenAPI paths, route fixture,
   Web surface contracts, TypeScript SDK route coverage, and package validator
   aligned.
-- Manifest v9 requires every method to declare closed request and response
+- Manifest v10 requires every method to declare closed request and response
   object schemas. Package validation compiles those schemas without remote
   references; Host dispatch validates requests before adapters/runtime and
   validates canonical redacted responses before returning them to plugin code.
-- Manifest v9 surface declarations use only host-neutral `view`, `command`, or
+- Manifest v10 surface declarations use only host-neutral `view`, `command`, or
   `background` kinds with optional `primary`, `secondary`, or `utility` intent.
   Activity bars, workbench panes, settings pages, and modal placement remain
   host-product decisions.

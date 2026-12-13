@@ -1744,10 +1744,12 @@ export interface components {
             can_enable: boolean;
             can_disable: boolean;
             can_uninstall: boolean;
+            /** @description The installed source has enough verified information for an original-source check. */
+            can_check_for_update: boolean;
             /** @enum {string} */
             blocked_reason?: "disabled" | "permission_required" | "policy_restricted" | "package_invalid" | "runtime_unavailable" | "incompatible";
             /** @enum {string} */
-            recovery_action?: "retry";
+            recovery_action?: "retry" | "update";
         };
         PluginCatalogRecord: components["schemas"]["PluginRecord"] & {
             action_state: components["schemas"]["PluginActionState"];
@@ -2008,9 +2010,9 @@ export interface components {
             /** @enum {string} */
             status: "ready" | "failed";
             /** @enum {string} */
-            reason?: "unknown" | "recovery_canceled" | "recovery_timeout";
+            reason?: "unknown" | "recovery_canceled" | "recovery_timeout" | "manifest_incompatible" | "package_invalid" | "runtime_unavailable" | "runtime_incompatible" | "permission_required" | "policy_restricted";
             /** @enum {string} */
-            action?: "retry" | "reinstall" | "contact_admin";
+            action?: "retry" | "reinstall" | "contact_admin" | "update" | "review_permissions";
         };
         RetryPluginRecoveryRequest: {
             plugin_instance_id: string;
@@ -2475,7 +2477,7 @@ export interface components {
             update_eligibility?: components["schemas"]["ExternalPackageUpdateEligibility"];
             security_summary?: components["schemas"]["ExternalPackageSecuritySummary"];
             capability_contracts?: components["schemas"]["CapabilityContractPin"][];
-            manifest: components["schemas"]["StoredManifest"];
+            manifest: components["schemas"]["ManifestV10"];
             presentation: components["schemas"]["PresentationCatalog"];
             presentation_sha256: string;
             package_entries: components["schemas"]["PackageEntry"][];
@@ -2506,7 +2508,7 @@ export interface components {
             policy_revision: number;
             management_revision: number;
             revoke_epoch: number;
-            manifest: components["schemas"]["StoredManifest"];
+            manifest: components["schemas"]["ManifestV10"];
             presentation: components["schemas"]["PresentationCatalog"];
             presentation_sha256: string;
             package_entries: components["schemas"]["PackageEntry"][];
@@ -3986,24 +3988,23 @@ export interface components {
             counts: components["schemas"]["SessionScopeV1RevokeCounts"];
         };
         SessionScopeV1PublicRevokeResult: components["schemas"]["SessionScopeV1CompleteRevokeResult"] | components["schemas"]["SessionScopeV1IncompleteRevokeResult"];
-        /** @description Read-only inventory projection for current v10 Apps and retained signed v9 packages. v9 bytes keep plugin.plugin_id; v10 bytes use app.app_id. Original signed bytes are never rewritten. Pre-Web v9 surfaces cannot execute. New package admission uses manifest-v10.schema.json exclusively. */
-        StoredManifest: {
-            /** @enum {unknown} */
-            schema_version: "redevplugin.manifest.v9" | "redevplugin.manifest.v10";
+        ManifestV10: {
+            /** @constant */
+            schema_version: "redevplugin.manifest.v10";
             publisher: {
                 /** @description For GitHub distribution, generated as github.repo.<observed-repository-id>. A declaration alone never proves source ownership. */
                 publisher_id: string;
                 display_name?: string;
             };
-            app?: {
+            app: {
                 /** @description For GitHub distribution, generated as <publisher_id>.<slug>; slug is 1–80 lowercase ASCII letters, digits and single separating hyphens. Hosts independently validate against the observed repository. */
                 app_id: string;
                 display_name: string;
-                version: components["schemas"]["StoredManifestSemver"];
+                version: components["schemas"]["ManifestV10Semver"];
             };
             presentation: {
                 locales: {
-                    default: components["schemas"]["StoredManifestLocale"];
+                    default: components["schemas"]["ManifestV10Locale"];
                 };
                 icon?: {
                     path: string;
@@ -4029,10 +4030,10 @@ export interface components {
                 };
                 /** @description Methods required to open this surface. Omitted retains aggregate authorization. An empty array allows opening without method grants; calls remain individually authorized. Requires authorization.scoped.v1. */
                 required_methods?: string[];
-                web?: {
+                web: {
                     root: string;
                     spa: boolean;
-                    network?: (components["schemas"]["StoredManifestNetworkAccess"] & {
+                    network?: (components["schemas"]["ManifestV10NetworkAccess"] & {
                         /** @enum {unknown} */
                         transport?: "http" | "websocket";
                     })[];
@@ -4042,7 +4043,7 @@ export interface components {
                     }[];
                     settings?: ("get" | "patch")[];
                 };
-            }[] & (unknown | unknown);
+            }[];
             capability_bindings?: {
                 binding_id: string;
                 contract: components["schemas"]["HostCapabilityPinV1"];
@@ -4060,7 +4061,7 @@ export interface components {
                         store_id: string;
                         operations: ("read" | "write" | "delete" | "list" | "get" | "put" | "query" | "exec")[];
                     }[];
-                    network?: components["schemas"]["StoredManifestNetworkAccess"][];
+                    network?: components["schemas"]["ManifestV10NetworkAccess"][];
                     /** @description Host process grants never widen authenticated read/write ceilings. Mutating operations require a non-read method and a readable, writable session; output and status operations require read access. The Host enforces this without rewriting package manifests. */
                     process?: {
                         operations: ("start" | "attach" | "status" | "write_stdin" | "close_stdin" | "read_stdout" | "read_stderr" | "wait" | "terminate" | "kill" | "close")[];
@@ -4090,13 +4091,13 @@ export interface components {
                     uninstall_behavior?: "cancel_then_block_delete" | "force_cleanup_allowed";
                     ack_timeout_ms?: number;
                 } & (unknown & unknown);
-                request_schema?: components["schemas"]["StoredManifestMethodSchema"] & {
+                request_schema?: components["schemas"]["ManifestV10MethodSchema"] & {
                     /** @constant */
                     type: "object";
                     /** @constant */
                     additionalProperties: false;
                 };
-                response_schema?: components["schemas"]["StoredManifestMethodSchema"] & {
+                response_schema?: components["schemas"]["ManifestV10MethodSchema"] & {
                     /** @constant */
                     type: "object";
                     /** @constant */
@@ -4165,7 +4166,7 @@ export interface components {
                     label: string;
                     default?: unknown;
                     secret_ref?: string;
-                    options?: components["schemas"]["StoredManifestSettingOption"][];
+                    options?: components["schemas"]["ManifestV10SettingOption"][];
                     validation?: Record<string, never>;
                 }[];
             };
@@ -4177,75 +4178,69 @@ export interface components {
             api: {
                 /** @constant */
                 major: 1;
-                required_features?: components["schemas"]["StoredManifestRequiredFeatures"];
-                optional_features?: components["schemas"]["StoredManifestOptionalFeatures"];
+                required_features?: components["schemas"]["ManifestV10RequiredFeatures"];
+                optional_features?: components["schemas"]["ManifestV10OptionalFeatures"];
             };
             permissions: ("fs.workspace.read" | "fs.workspace.write" | "fs.home.read" | "fs.home.write" | "fs.environment.read" | "fs.environment.write" | "network.client" | "network.listen" | "process.local" | "fs.selected.read" | "fs.selected.write")[];
             data_upgrade?: {
                 from: {
-                    version: components["schemas"]["StoredManifestSemver"];
+                    version: components["schemas"]["ManifestV10Semver"];
                     shape_sha256: string;
                 }[];
                 method: string;
                 max_bytes: number;
                 max_runtime_ms: number;
             };
-            plugin?: {
-                display_name: string;
-                version: components["schemas"]["StoredManifestSemver"];
-                /** @description For GitHub distribution, generated as <publisher_id>.<slug>; slug is 1–80 lowercase ASCII letters, digits and single separating hyphens. Hosts independently validate against the observed repository. */
-                plugin_id: string;
-            };
-        } & (unknown & unknown & unknown & unknown & unknown & unknown & unknown & unknown & unknown);
-        StoredManifestLocale: string;
-        StoredManifestSummary: string;
-        StoredManifestDescription: string[];
-        StoredManifestHighlights: string[];
-        StoredManifestKeywords: string[];
-        StoredManifestSettingOption: {
+        } & (unknown & unknown & unknown & unknown & unknown & unknown & unknown);
+        ManifestV10Locale: string;
+        ManifestV10Summary: string;
+        ManifestV10Description: string[];
+        ManifestV10Highlights: string[];
+        ManifestV10Keywords: string[];
+        ManifestV10SettingOption: {
             value: string;
             label: string;
         };
-        StoredManifestLocalizedSurface: {
+        ManifestV10LocalizedSurface: {
             surface_id: string;
             label: string;
         };
-        StoredManifestLocalizedSetting: {
+        ManifestV10LocalizedSetting: {
             key: string;
             label: string;
-            options: components["schemas"]["StoredManifestSettingOption"][];
+            options: components["schemas"]["ManifestV10SettingOption"][];
         };
-        StoredManifestLocalization: {
-            locale: components["schemas"]["StoredManifestLocale"];
+        ManifestV10Localization: {
+            locale: components["schemas"]["ManifestV10Locale"];
             app_name: string;
             publisher_name?: string;
-            summary: components["schemas"]["StoredManifestSummary"];
-            description: components["schemas"]["StoredManifestDescription"];
-            highlights: components["schemas"]["StoredManifestHighlights"];
-            keywords: components["schemas"]["StoredManifestKeywords"];
-            surfaces: components["schemas"]["StoredManifestLocalizedSurface"][];
-            settings: components["schemas"]["StoredManifestLocalizedSetting"][];
+            summary: components["schemas"]["ManifestV10Summary"];
+            description: components["schemas"]["ManifestV10Description"];
+            highlights: components["schemas"]["ManifestV10Highlights"];
+            keywords: components["schemas"]["ManifestV10Keywords"];
+            surfaces: components["schemas"]["ManifestV10LocalizedSurface"][];
+            settings: components["schemas"]["ManifestV10LocalizedSetting"][];
         };
-        StoredManifestSemver: string;
-        StoredManifestMethodSchema: false | (({
+        ManifestV10Semver: string;
+        ManifestV10MethodSchema: false | (({
             description?: string;
             readOnly?: boolean;
             writeOnly?: boolean;
             $ref?: string;
             type?: ("null" | "boolean" | "object" | "array" | "number" | "integer" | "string") | ("null" | "boolean" | "object" | "array" | "number" | "integer" | "string")[];
             properties?: {
-                [key: string]: components["schemas"]["StoredManifestMethodSchema"];
+                [key: string]: components["schemas"]["ManifestV10MethodSchema"];
             };
             patternProperties?: {
-                [key: string]: components["schemas"]["StoredManifestMethodSchema"];
+                [key: string]: components["schemas"]["ManifestV10MethodSchema"];
             };
             required?: string[];
             /** @constant */
             additionalProperties?: false;
-            items?: components["schemas"]["StoredManifestMethodSchema"];
-            allOf?: components["schemas"]["StoredManifestMethodSchema"][];
-            anyOf?: components["schemas"]["StoredManifestMethodSchema"][];
-            oneOf?: components["schemas"]["StoredManifestMethodSchema"][];
+            items?: components["schemas"]["ManifestV10MethodSchema"];
+            allOf?: components["schemas"]["ManifestV10MethodSchema"][];
+            anyOf?: components["schemas"]["ManifestV10MethodSchema"][];
+            oneOf?: components["schemas"]["ManifestV10MethodSchema"][];
             enum?: unknown[];
             const?: unknown;
             default?: unknown;
@@ -4265,9 +4260,9 @@ export interface components {
             minProperties?: number;
             maxProperties?: number;
         } & (unknown & unknown)) | unknown | unknown | unknown | unknown | unknown | unknown | unknown | unknown | unknown | unknown | unknown | unknown | unknown);
-        StoredManifestRequiredFeatures: ("io.stream.v1" | "fs.workspace.v1" | "fs.home.v1" | "fs.environment.v1" | "fs.watch.v1" | "net.http.v1" | "net.websocket.v1" | "net.tcp.v1" | "net.udp.v1" | "process.local.v1" | "authorization.scoped.v1" | "background.method.v1" | "fs.selected.v1" | "data.upgrade.v1" | "background.interval.v1" | "surface.resources.v1" | "storage.transactions.v1" | "surface.presentation.v1")[];
-        StoredManifestOptionalFeatures: string[];
-        StoredManifestNetworkAccess: {
+        ManifestV10RequiredFeatures: ("io.stream.v1" | "fs.workspace.v1" | "fs.home.v1" | "fs.environment.v1" | "fs.watch.v1" | "net.http.v1" | "net.websocket.v1" | "net.tcp.v1" | "net.udp.v1" | "process.local.v1" | "authorization.scoped.v1" | "background.method.v1" | "fs.selected.v1" | "data.upgrade.v1" | "background.interval.v1" | "surface.resources.v1" | "storage.transactions.v1" | "surface.presentation.v1")[];
+        ManifestV10OptionalFeatures: string[];
+        ManifestV10NetworkAccess: {
             connector_id: string;
             /** @enum {unknown} */
             transport: "http" | "websocket" | "tcp" | "udp";

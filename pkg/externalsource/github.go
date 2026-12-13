@@ -252,6 +252,11 @@ func isGitCommitSHA(value string) bool {
 	return true
 }
 
+func ValidGitHubRepositoryURL(raw string) bool {
+	_, _, _, err := parseGitHubRepositoryURL(raw)
+	return err == nil
+}
+
 func parseGitHubRepositoryURL(raw string) (owner, repository, display string, err error) {
 	parsed, parseErr := url.Parse(raw)
 	if parseErr != nil || raw == "" || strings.TrimSpace(raw) != raw || len(raw) > maxSourceURLBytes || containsControl(raw) {

@@ -395,8 +395,7 @@ versions, OpenAPI `info.version`, generated version constants, release tags,
 and registry readback must equal that source. Current packages declare only
 manifest v10 with `app.app_id`, author source v2 with `app.slug`, and
 repository-index v2 with `apps[]`; current author and package contracts use
-`plugin_api=1`. The bounded v9 reader exists only for read-only inventory of
-retained historical packages. Go Host and Rust runtime use
+`plugin_api=1`. Go Host and Rust runtime use
 `internal_wire=1`, carried only by the exact Hello/HelloAck handshake; normal
 frames do not carry or negotiate a version.
 
@@ -409,16 +408,12 @@ decoders, compatibility ranges, or a second ABI/version axis. The staging-only
 after package artifacts, signed as a release asset, and is not checked into any
 package whose hash it contains.
 
-Persisted package identity is not executable admission. Installed pre-Web v9
-records released before 3.3 may retain the exact signed manifests without a
-`surfaces[].web` declaration, including their version and data history. The
-bounded `DecodeStoredCanonical` reader and read-only inventory projection exist
-only while such records remain. They must never synthesize Web declarations,
-rewrite signed content, authorize execution, or revive the retired renderer.
-Current package admission and execution remain strict; a user can disable,
-uninstall, or update the retained installation to a current package. Unknown,
-mixed, corrupt, and future declarations remain rejected. Removing this reader
-requires proving no supported installed or historical data still needs it.
+Use one manifest v10 decoder for packages, inventory and version history.
+Unsupported pre-release packages require offline reconciliation before use;
+do not translate old fields, synthesize Web declarations or rewrite package
+bytes. Registry admission, surface availability and startup recovery must
+agree. The Host owns original-source check eligibility; hosts present it
+without guessing availability from an author name or a catalog match.
 
 Manifest presentation is author-owned package content. ReDevPlugin owns
 its validation, canonicalization, locale resolution, inspection, and installed

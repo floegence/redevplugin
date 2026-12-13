@@ -2,53 +2,44 @@ package controlstore
 
 import (
 	"bytes"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
-	"github.com/floegence/redevplugin/v3/internal/canonicaljson"
 	"github.com/floegence/redevplugin/v3/pkg/manifest"
 	"github.com/floegence/redevplugin/v3/pkg/registry"
 )
 
-// Released pre-Web packages omitted web on every surface. Their signed bytes
-// remain data identity after executable admission moves to ordinary Web apps.
-func storedPreWebManifest(t *testing.T, record registry.PluginRecord) registry.PluginRecord {
-	t.Helper()
-	var document map[string]any
-	if err := json.Unmarshal([]byte(record.CanonicalManifest), &document); err != nil {
-		t.Fatal(err)
+func TestControlRecordRejectsUnsupportedManifestInAnyPosition(t *testing.T) {
+	for _, historical := range []bool{false, true} {
+		ctx := pluginDataCatalogContext("env-current", "user")
+		db, _ := pluginDataHistoricalDatabase(t, 3)
+		record := putPluginDataCatalogRecord(t, &Store{db: db, ready: true, generation: 1}, ctx, "current")
+		if err := db.Close(); err != nil {
+			t.Fatal(err)
+		}
+		next := pluginDataUpgradeRecord(t, record, "2.0.0")
+		current, previous := next.CanonicalManifest, record.CanonicalManifest
+		target := &current
+		if historical {
+			target = &previous
+		}
+		*target = strings.Replace(*target, manifest.SchemaVersionV10, "redevplugin.manifest.v9", 1)
+		raw, err := json.Marshal(durableRegistryPluginRecord{PluginRecord: next, Manifest: json.RawMessage(current), VersionHistory: []durablePluginVersion{{PluginVersion: next.VersionHistory[0], Manifest: json.RawMessage(previous)}}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := decodeRegistryPluginRecord(raw); !errors.Is(err, ErrIncompatible) {
+			t.Fatalf("historical=%v: unsupported manifest: %v", historical, err)
+		}
 	}
-	app := document["app"].(map[string]any)
-	delete(document, "app")
-	document["schema_version"] = manifest.SchemaVersionV9
-	document["plugin"] = map[string]any{
-		"plugin_id":    app["app_id"],
-		"display_name": app["display_name"],
-		"version":      app["version"],
-	}
-	for _, value := range document["surfaces"].([]any) {
-		delete(value.(map[string]any), "web")
-	}
-	raw, err := json.Marshal(document)
-	if err != nil {
-		t.Fatal(err)
-	}
-	canonical, err := canonicaljson.CanonicalJSON(raw)
-	if err != nil {
-		t.Fatal(err)
-	}
-	record.CanonicalManifest = string(canonical)
-	sum := sha256.Sum256(canonical)
-	record.ManifestHash = "sha256:" + hex.EncodeToString(sum[:])
-	return record
 }
 
-func TestPersistedPreWebMigrationRejectsTamperingWithoutMutation(t *testing.T) {
+func TestPersistedCanonicalMigrationRejectsTamperingWithoutMutation(t *testing.T) {
 	for _, damage := range []string{"unknown", "partial_web", "hash", "shape"} {
 		t.Run(damage, func(t *testing.T) {
 			db, path := pluginDataHistoricalDatabase(t, 3)
@@ -56,7 +47,7 @@ func TestPersistedPreWebMigrationRejectsTamperingWithoutMutation(t *testing.T) {
 			record := putPluginDataCatalogRecord(t, &Store{db: db, ready: true, generation: 1}, ctx, "retained")
 			next := pluginDataUpgradeRecord(t, record, "2.0.0")
 			next.VersionHistory[0].DataGenerationID = ""
-			old := storedPreWebManifest(t, record)
+			old := record
 			next.VersionHistory[0].ManifestHash = old.ManifestHash
 			switch damage {
 			case "hash":
@@ -68,7 +59,10 @@ func TestPersistedPreWebMigrationRejectsTamperingWithoutMutation(t *testing.T) {
 			case "unknown":
 				old.CanonicalManifest = string(bytes.Replace([]byte(old.CanonicalManifest), []byte(`"entry":"ui/index.html"`), []byte(`"entry":"ui/index.html","unknown":true`), 1))
 			case "partial_web":
-				old.CanonicalManifest = string(bytes.Replace([]byte(old.CanonicalManifest), []byte(`"entry":"ui/index.html"`), []byte(`"entry":"ui/index.html","web":{}`), 1))
+				old.CanonicalManifest = string(bytes.Replace([]byte(old.CanonicalManifest), []byte(`"root":"ui"`), []byte(`"root":""`), 1))
+				if old.CanonicalManifest == record.CanonicalManifest {
+					t.Fatal("fixture has no Web root")
+				}
 			}
 			raw, err := json.Marshal(durableRegistryPluginRecord{PluginRecord: next, Manifest: json.RawMessage(next.CanonicalManifest), VersionHistory: []durablePluginVersion{{PluginVersion: next.VersionHistory[0], Manifest: json.RawMessage(old.CanonicalManifest)}}})
 			if err != nil {
@@ -99,13 +93,13 @@ func TestPersistedPreWebMigrationRejectsTamperingWithoutMutation(t *testing.T) {
 	}
 }
 
-func TestPersistedPreWebMigrationRollsBackAndResumes(t *testing.T) {
+func TestPersistedCanonicalMigrationRollsBackAndResumes(t *testing.T) {
 	db, path := pluginDataHistoricalDatabase(t, 3)
 	ctx := pluginDataCatalogContext("env-retained", "user")
 	record := putPluginDataCatalogRecord(t, &Store{db: db, ready: true, generation: 1}, ctx, "retained")
 	next := pluginDataUpgradeRecord(t, record, "2.0.0")
 	next.VersionHistory[0].DataGenerationID = ""
-	old := storedPreWebManifest(t, record)
+	old := record
 	next.VersionHistory[0].ManifestHash = old.ManifestHash
 	raw, err := json.Marshal(durableRegistryPluginRecord{PluginRecord: next, Manifest: json.RawMessage(next.CanonicalManifest), VersionHistory: []durablePluginVersion{{PluginVersion: next.VersionHistory[0], Manifest: json.RawMessage(old.CanonicalManifest)}}})
 	if err != nil {
@@ -138,97 +132,92 @@ func TestPersistedPreWebMigrationRollsBackAndResumes(t *testing.T) {
 	defer store.Close()
 }
 
-func TestPersistedPreWebManifestMigration(t *testing.T) {
+func TestPersistedCanonicalManifestMigration(t *testing.T) {
 	for _, version := range []int{1, 2, 3, 4, 5} {
-		for _, legacyCurrent := range []bool{false, true} {
-			t.Run(fmt.Sprintf("schema_%d/current_%t", version, legacyCurrent), func(t *testing.T) {
-				db, path := pluginDataHistoricalDatabase(t, min(version, 4))
-				if version == 5 {
-					if err := migrateBackgroundIntervals(pluginDataCatalogContext("env-retained", "user"), db); err != nil {
-						t.Fatal(err)
-					}
-				}
-				ctx := pluginDataCatalogContext("env-retained", "user")
-				prior := &Store{db: db, ready: true, generation: 1}
-				record := putPluginDataCatalogRecord(t, prior, ctx, "retained-instance")
-				next := pluginDataUpgradeRecord(t, record, "2.0.0")
-				next.VersionHistory[0].DataGenerationID = ""
-				if version >= 4 {
-					next.VersionHistory[0].DataGenerationID = "gen_retained-instance"
-				}
-				if legacyCurrent {
-					next = storedPreWebManifest(t, next)
-				}
-				old := storedPreWebManifest(t, record)
-				next.VersionHistory[0].ManifestHash = old.ManifestHash
-				// Write the exact historical wire form, without the current encoder.
-				raw, err := json.Marshal(durableRegistryPluginRecord{PluginRecord: next, Manifest: json.RawMessage(next.CanonicalManifest), VersionHistory: []durablePluginVersion{{PluginVersion: next.VersionHistory[0], Manifest: json.RawMessage(old.CanonicalManifest)}}})
-				if err != nil {
+		t.Run(fmt.Sprintf("schema_%d", version), func(t *testing.T) {
+			db, path := pluginDataHistoricalDatabase(t, min(version, 4))
+			if version == 5 {
+				if err := migrateBackgroundIntervals(pluginDataCatalogContext("env-retained", "user"), db); err != nil {
 					t.Fatal(err)
 				}
-				if _, err := db.Exec("UPDATE plugin_records SET record_json=? WHERE plugin_instance_id=?", string(raw), record.PluginInstanceID); err != nil {
-					t.Fatal(err)
-				}
-				if err := db.Close(); err != nil {
-					t.Fatal(err)
-				}
-				for range 2 {
-					store, err := Open(ctx, Config{Path: path})
-					if err != nil {
-						t.Fatal(err)
-					}
-					actual, err := store.Registry().GetPlugin(ctx, record.OwnerEnvHash, record.PluginInstanceID)
-					if err != nil {
-						t.Fatal(err)
-					}
-					if actual.CanonicalManifest != next.CanonicalManifest || len(actual.VersionHistory) != 1 || actual.VersionHistory[0].CanonicalManifest != old.CanonicalManifest {
-						t.Fatal("stored manifest bytes changed")
-					}
-					if actual.VersionHistory[0].DataGenerationID != "gen_retained-instance" {
-						t.Fatal("historical data generation lost")
-					}
-					if _, _, err := manifest.DecodeCanonical(bytes.NewBufferString(old.CanonicalManifest)); err == nil {
-						t.Fatal("historical surface became executable")
-					}
-					if registry.RunnablePluginRecord(actual) == legacyCurrent {
-						t.Fatal("execution admission differs from the current package")
-					}
-					if _, err := store.Registry().SetEnableState(ctx, record.OwnerEnvHash, record.PluginInstanceID, registry.EnableDisabledByUser, "", time.Now().UTC()); err != nil {
-						t.Fatal(err)
-					}
-					if err := store.Close(); err != nil {
-						t.Fatal(err)
-					}
-				}
+			}
+			ctx := pluginDataCatalogContext("env-retained", "user")
+			prior := &Store{db: db, ready: true, generation: 1}
+			record := putPluginDataCatalogRecord(t, prior, ctx, "retained-instance")
+			next := pluginDataUpgradeRecord(t, record, "2.0.0")
+			next.VersionHistory[0].DataGenerationID = ""
+			if version >= 4 {
+				next.VersionHistory[0].DataGenerationID = "gen_retained-instance"
+			}
+			old := record
+			next.VersionHistory[0].ManifestHash = old.ManifestHash
+			// Write the exact historical wire form, without the current encoder.
+			raw, err := json.Marshal(durableRegistryPluginRecord{PluginRecord: next, Manifest: json.RawMessage(next.CanonicalManifest), VersionHistory: []durablePluginVersion{{PluginVersion: next.VersionHistory[0], Manifest: json.RawMessage(old.CanonicalManifest)}}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := db.Exec("UPDATE plugin_records SET record_json=? WHERE plugin_instance_id=?", string(raw), record.PluginInstanceID); err != nil {
+				t.Fatal(err)
+			}
+			if err := db.Close(); err != nil {
+				t.Fatal(err)
+			}
+			for range 2 {
 				store, err := Open(ctx, Config{Path: path})
 				if err != nil {
 					t.Fatal(err)
 				}
-				defer store.Close()
 				actual, err := store.Registry().GetPlugin(ctx, record.OwnerEnvHash, record.PluginInstanceID)
 				if err != nil {
 					t.Fatal(err)
 				}
-				replacement := pluginDataUpgradeRecord(t, record, "3.0.0")
-				snapshot := replacement.VersionHistory[0]
-				snapshot.Version, snapshot.Manifest, snapshot.CanonicalManifest, snapshot.ManifestHash = actual.Version, actual.Manifest, actual.CanonicalManifest, actual.ManifestHash
-				snapshot.PackageHash, snapshot.EntriesHash, snapshot.ActiveFingerprint = actual.PackageHash, actual.EntriesHash, actual.ActiveFingerprint
-				snapshot.PackageSourceProvenance, snapshot.ExecutionApproval = actual.PackageSourceProvenance, actual.ExecutionApproval
-				snapshot.DataGenerationID = "gen_retained-instance"
-				replacement.VersionHistory = append(actual.VersionHistory, snapshot)
-				replacement.EnableState = actual.EnableState
-				updated, err := store.Registry().PutPlugin(ctx, record.OwnerEnvHash, replacement, time.Now().UTC())
-				if err != nil {
+				if actual.CanonicalManifest != next.CanonicalManifest || len(actual.VersionHistory) != 1 || actual.VersionHistory[0].CanonicalManifest != old.CanonicalManifest {
+					t.Fatal("stored manifest bytes changed")
+				}
+				if actual.VersionHistory[0].DataGenerationID != "gen_retained-instance" {
+					t.Fatal("historical data generation lost")
+				}
+				if _, _, err := manifest.DecodeCanonical(bytes.NewBufferString(old.CanonicalManifest)); err != nil {
 					t.Fatal(err)
 				}
-				if len(updated.VersionHistory) != 2 || updated.VersionHistory[0].CanonicalManifest != old.CanonicalManifest || updated.VersionHistory[1].CanonicalManifest != actual.CanonicalManifest {
-					t.Fatal("Web update discarded signed history")
+				if !registry.RunnablePluginRecord(actual) {
+					t.Fatal("execution admission differs from the current package")
 				}
-				binding, found, err := store.GetBinding(ctx, record.PluginInstanceID)
-				if err != nil || !found || binding.GenerationID != "gen_retained-instance" {
-					t.Fatal("Web update lost data binding")
+				if _, err := store.Registry().SetEnableState(ctx, record.OwnerEnvHash, record.PluginInstanceID, registry.EnableDisabledByUser, "", time.Now().UTC()); err != nil {
+					t.Fatal(err)
 				}
-			})
-		}
+				if err := store.Close(); err != nil {
+					t.Fatal(err)
+				}
+			}
+			store, err := Open(ctx, Config{Path: path})
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer store.Close()
+			actual, err := store.Registry().GetPlugin(ctx, record.OwnerEnvHash, record.PluginInstanceID)
+			if err != nil {
+				t.Fatal(err)
+			}
+			replacement := pluginDataUpgradeRecord(t, record, "3.0.0")
+			snapshot := replacement.VersionHistory[0]
+			snapshot.Version, snapshot.Manifest, snapshot.CanonicalManifest, snapshot.ManifestHash = actual.Version, actual.Manifest, actual.CanonicalManifest, actual.ManifestHash
+			snapshot.PackageHash, snapshot.EntriesHash, snapshot.ActiveFingerprint = actual.PackageHash, actual.EntriesHash, actual.ActiveFingerprint
+			snapshot.PackageSourceProvenance, snapshot.ExecutionApproval = actual.PackageSourceProvenance, actual.ExecutionApproval
+			snapshot.DataGenerationID = "gen_retained-instance"
+			replacement.VersionHistory = append(actual.VersionHistory, snapshot)
+			replacement.EnableState = actual.EnableState
+			updated, err := store.Registry().PutPlugin(ctx, record.OwnerEnvHash, replacement, time.Now().UTC())
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(updated.VersionHistory) != 2 || updated.VersionHistory[0].CanonicalManifest != old.CanonicalManifest || updated.VersionHistory[1].CanonicalManifest != actual.CanonicalManifest {
+				t.Fatal("Web update discarded signed history")
+			}
+			binding, found, err := store.GetBinding(ctx, record.PluginInstanceID)
+			if err != nil || !found || binding.GenerationID != "gen_retained-instance" {
+				t.Fatal("Web update lost data binding")
+			}
+		})
 	}
 }

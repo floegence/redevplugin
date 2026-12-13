@@ -3,6 +3,7 @@ package controlstore
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"time"
 
 	"github.com/floegence/redevplugin/v3/pkg/mutation"
@@ -38,7 +39,7 @@ func (s *Store) CommitRetainedRecovery(ctx context.Context, plan plugindata.Reta
 		if !found || !sameControlDataBinding(targetBinding, plan.Target) {
 			return plugindata.ErrRetainedRecoveryConflict
 		}
-		sourceRecord, err := getControlPluginRecordIncludingDeleted(ctx, tx, owner, source.PluginInstanceID)
+		sourceRecord, err := getControlRecordEnvelope(ctx, tx, owner, source.PluginInstanceID)
 		if err != nil {
 			return err
 		}
@@ -66,8 +67,16 @@ func (s *Store) CommitRetainedRecovery(ctx context.Context, plan plugindata.Reta
 			return err
 		}
 		rebindSharedVersionData(&target, targetBinding.GenerationID, next.Active.GenerationID)
-		rebindSharedVersionData(&sourceRecord, source.GenerationID, next.Retained.GenerationID)
-		if err := persistControlPluginRecord(ctx, tx, sourceRecord); err != nil {
+		for index := range sourceRecord.VersionHistory {
+			if sourceRecord.VersionHistory[index].DataGenerationID == source.GenerationID {
+				sourceRecord.VersionHistory[index].DataGenerationID = next.Retained.GenerationID
+			}
+		}
+		raw, err := json.Marshal(sourceRecord)
+		if err != nil {
+			return err
+		}
+		if err := upsertControlPlugin(ctx, tx, controlPluginRecord(sourceRecord.PluginRecord, raw)); err != nil {
 			return err
 		}
 		target.ManagementRevision++

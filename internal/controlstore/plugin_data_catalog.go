@@ -2,6 +2,7 @@ package controlstore
 
 import (
 	"context"
+	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
 	"errors"
@@ -134,7 +135,7 @@ func (s *Store) InstallCommit(ctx context.Context, record registry.PluginRecord,
 	record.EnabledAt = &now
 	var stored registry.PluginRecord
 	err = s.pluginDataMutation(ctx, func(tx *sql.Tx) error {
-		previous, err := getControlPluginRecordIncludingDeleted(ctx, tx, owner, record.PluginInstanceID)
+		previous, err := getControlRecordEnvelope(ctx, tx, owner, record.PluginInstanceID)
 		switch {
 		case err == nil && previous.DeletedAt == nil:
 			return plugindata.ErrBindingConflict
@@ -600,18 +601,35 @@ func getControlPluginRecord(ctx context.Context, q controlDataQuerier, owner, pl
 	return record, nil
 }
 
-func getControlPluginRecordIncludingDeleted(ctx context.Context, q controlDataQuerier, owner, pluginInstanceID string) (registry.PluginRecord, error) {
-	var raw string
-	err := q.QueryRowContext(ctx, `SELECT record_json FROM plugin_records WHERE owner_env_hash=? AND plugin_instance_id=?`, owner, pluginInstanceID).Scan(&raw)
+func getControlRecordEnvelope(ctx context.Context, q controlDataQuerier, owner, pluginInstanceID string) (durableRegistryPluginRecord, error) {
+	var raw, publisher, appID, digest string
+	var epoch uint64
+	var deleted sql.NullInt64
+	err := q.QueryRowContext(ctx, `SELECT record_json,publisher_id,plugin_id,manifest_sha256,revoke_epoch,deleted_at FROM plugin_records WHERE owner_env_hash=? AND plugin_instance_id=?`, owner, pluginInstanceID).Scan(&raw, &publisher, &appID, &digest, &epoch, &deleted)
 	if errors.Is(err, sql.ErrNoRows) {
-		return registry.PluginRecord{}, registry.ErrNotFound
+		return durableRegistryPluginRecord{}, registry.ErrNotFound
 	}
 	if err != nil {
-		return registry.PluginRecord{}, err
+		return durableRegistryPluginRecord{}, err
 	}
-	record, err := decodeRegistryPluginRecord([]byte(raw))
+	record, err := decodeRecordEnvelope([]byte(raw))
 	if err != nil {
-		return registry.PluginRecord{}, err
+		return durableRegistryPluginRecord{}, err
+	}
+	if record.PluginInstanceID != pluginInstanceID || record.PublisherID != publisher || record.PluginID != appID || record.ManifestHash != digest || record.RevokeEpoch != epoch || (record.DeletedAt != nil) != deleted.Valid {
+		return durableRegistryPluginRecord{}, ErrIncompatible
+	}
+	if deleted.Valid {
+		sum := sha256.Sum256(record.Manifest)
+		if digest != "sha256:"+hex.EncodeToString(sum[:]) {
+			return durableRegistryPluginRecord{}, ErrIncompatible
+		}
+		for _, snapshot := range record.VersionHistory {
+			sum = sha256.Sum256(snapshot.Manifest)
+			if snapshot.ManifestHash != "sha256:"+hex.EncodeToString(sum[:]) {
+				return durableRegistryPluginRecord{}, ErrIncompatible
+			}
+		}
 	}
 	record.OwnerEnvHash = owner
 	return record, nil

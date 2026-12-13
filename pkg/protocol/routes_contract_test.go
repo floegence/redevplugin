@@ -343,7 +343,7 @@ func TestOpenAPIRoutesSeparateClosedSuccessAndErrorResponses(t *testing.T) {
 	for _, snippet := range []string{
 		"additionalProperties: false",
 		"capability_contracts:",
-		`$ref: "../plugin/stored-manifest.schema.json"`,
+		`$ref: "../plugin/manifest-v10.schema.json"`,
 		`items: { $ref: "#/components/schemas/PackageEntry" }`,
 	} {
 		if !strings.Contains(pluginRecord, snippet) {
@@ -369,7 +369,7 @@ func TestOpenAPIRoutesSeparateClosedSuccessAndErrorResponses(t *testing.T) {
 	pluginActionState := openAPISchemaBlock(t, text, "PluginActionState")
 	for _, snippet := range []string{
 		"additionalProperties: false",
-		"required: [can_open, can_enable, can_disable, can_uninstall]",
+		"required: [can_open, can_enable, can_disable, can_uninstall, can_check_for_update]",
 		"can_open: { type: boolean }",
 		"blocked_reason:",
 		"recovery_action:",

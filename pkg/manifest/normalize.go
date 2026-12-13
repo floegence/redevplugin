@@ -11,44 +11,12 @@ import (
 )
 
 func decodeCurrent(r io.Reader) (Manifest, []byte, error) {
-	return decodeManifest(r, false)
-}
-
-// DecodeStoredCanonical reads exact persisted package identity, including the
-// pre-Web v9 surface declarations released before 3.3. It never invents Web
-// authority. Use DecodeCanonical for every package installation or execution.
-// This data-retention reader is required while those installed records or their
-// version/data history exist; it does not support the retired surface renderer.
-func DecodeStoredCanonical(r io.Reader) (Manifest, []byte, error) {
-	return decodeManifest(r, true)
-}
-
-func decodeManifest(r io.Reader, stored bool) (Manifest, []byte, error) {
 	raw, err := io.ReadAll(io.LimitReader(r, 1<<20+1))
 	if err != nil {
 		return Manifest{}, nil, err
 	}
 	if len(raw) == 0 || len(raw) > 1<<20 {
 		return Manifest{}, nil, fmt.Errorf("manifest exceeds 1 MiB")
-	}
-	if stored {
-		var header struct {
-			SchemaVersion string `json:"schema_version"`
-		}
-		if err := json.Unmarshal(raw, &header); err != nil {
-			return Manifest{}, nil, err
-		}
-		if header.SchemaVersion == SchemaVersionV9 {
-			canonical, err := canonicaljson.CanonicalJSON(raw)
-			if err != nil {
-				return Manifest{}, nil, err
-			}
-			decoded, err := decodeV9Stored(raw)
-			if err != nil {
-				return Manifest{}, nil, err
-			}
-			return decoded, canonical, nil
-		}
 	}
 	canonical, err := canonicalManifestJSON(raw)
 	if err != nil {
@@ -93,7 +61,7 @@ func MarshalCanonical(current Manifest) ([]byte, error) {
 		Permissions:        append([]PermissionID{}, current.Permissions...),
 		Surfaces:           append([]SurfaceSpec{}, current.Surfaces...),
 		CapabilityBindings: append([]CapabilityBinding(nil), current.CapabilityBindings...),
-		Workers:            []v9Worker{},
+		Workers:            []v10Worker{},
 		Methods:            append([]MethodSpec{}, current.Methods...),
 		Storage:            current.Storage,
 		NetworkAccess:      current.NetworkAccess,
@@ -106,7 +74,7 @@ func MarshalCanonical(current Manifest) ([]byte, error) {
 	document.Presentation.Icon = current.Presentation.Icon
 	document.Presentation.Locales.Default = current.Presentation.DefaultLocale
 	for _, worker := range current.Workers {
-		document.Workers = append(document.Workers, v9Worker{WorkerID: worker.WorkerID, Artifact: worker.Artifact, Mode: worker.Mode, Scope: worker.Scope, MemoryLimitBytes: worker.MemoryLimitBytes})
+		document.Workers = append(document.Workers, v10Worker{WorkerID: worker.WorkerID, Artifact: worker.Artifact, Mode: worker.Mode, Scope: worker.Scope, MemoryLimitBytes: worker.MemoryLimitBytes})
 	}
 	raw, err := json.Marshal(document)
 	if err != nil {
@@ -125,7 +93,7 @@ type v10Document struct {
 	Presentation       v10Presentation      `json:"presentation"`
 	Surfaces           []SurfaceSpec        `json:"surfaces"`
 	CapabilityBindings []CapabilityBinding  `json:"capability_bindings,omitempty"`
-	Workers            []v9Worker           `json:"workers"`
+	Workers            []v10Worker          `json:"workers"`
 	Methods            []MethodSpec         `json:"methods"`
 	Storage            *StorageSpec         `json:"storage,omitempty"`
 	NetworkAccess      *NetworkAccessSpec   `json:"network_access,omitempty"`
@@ -133,126 +101,12 @@ type v10Document struct {
 	Background         *BackgroundSpec      `json:"background,omitempty"`
 	Settings           *SettingsSpec        `json:"settings,omitempty"`
 	Intents            []IntentSpec         `json:"intents,omitempty"`
-}
-
-type v9StoredDocument struct {
-	DataUpgrade        *DataUpgradeSpec     `json:"data_upgrade,omitempty"`
-	SchemaVersion      string               `json:"schema_version"`
-	Publisher          Publisher            `json:"publisher"`
-	Plugin             v9Plugin             `json:"plugin"`
-	API                PublicAPIRequirement `json:"api"`
-	Permissions        []PermissionID       `json:"permissions"`
-	Presentation       v9Presentation       `json:"presentation"`
-	Surfaces           []SurfaceSpec        `json:"surfaces"`
-	CapabilityBindings []CapabilityBinding  `json:"capability_bindings,omitempty"`
-	Workers            []v9Worker           `json:"workers"`
-	Methods            []MethodSpec         `json:"methods"`
-	Storage            *StorageSpec         `json:"storage,omitempty"`
-	NetworkAccess      *NetworkAccessSpec   `json:"network_access,omitempty"`
-	Process            *ProcessSpec         `json:"process,omitempty"`
-	Background         *BackgroundSpec      `json:"background,omitempty"`
-	Settings           *SettingsSpec        `json:"settings,omitempty"`
-	Intents            []IntentSpec         `json:"intents,omitempty"`
-}
-
-type v9Plugin struct {
-	PluginID    string `json:"plugin_id"`
-	DisplayName string `json:"display_name"`
-	Version     string `json:"version"`
 }
 
 type v10App struct {
 	AppID       string `json:"app_id"`
 	DisplayName string `json:"display_name"`
 	Version     string `json:"version"`
-}
-
-func decodeV9Stored(raw []byte) (Manifest, error) {
-	var fields map[string]json.RawMessage
-	if err := json.Unmarshal(raw, &fields); err != nil {
-		return Manifest{}, err
-	}
-	if value, present := fields["data_upgrade"]; present && bytes.Equal(bytes.TrimSpace(value), []byte("null")) {
-		return Manifest{}, ValidationError{Field: "data_upgrade", Message: "must be an object when present"}
-	}
-	var document v9StoredDocument
-	decoder := json.NewDecoder(bytes.NewReader(raw))
-	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(&document); err != nil {
-		return Manifest{}, err
-	}
-	if document.SchemaVersion != SchemaVersionV9 {
-		return Manifest{}, ValidationError{Field: "schema_version", Message: "stored reader only accepts redevplugin.manifest.v9"}
-	}
-	for _, required := range []struct {
-		field   string
-		present bool
-	}{
-		{field: "permissions", present: document.Permissions != nil},
-		{field: "surfaces", present: document.Surfaces != nil},
-		{field: "workers", present: document.Workers != nil},
-		{field: "methods", present: document.Methods != nil},
-	} {
-		if !required.present {
-			return Manifest{}, ValidationError{Field: required.field, Message: "is required"}
-		}
-	}
-	normalizedAPI, err := normalizePublicAPI(document.API)
-	if err != nil {
-		return Manifest{}, err
-	}
-	permissions, err := normalizePermissions(document.Permissions)
-	if err != nil {
-		return Manifest{}, err
-	}
-	current := Manifest{
-		DataUpgrade:        document.DataUpgrade,
-		SchemaVersion:      SchemaVersionV9,
-		Publisher:          document.Publisher,
-		App:                App{AppID: document.Plugin.PluginID, DisplayName: document.Plugin.DisplayName, Version: document.Plugin.Version},
-		API:                normalizedAPI,
-		Permissions:        permissions,
-		Presentation:       PresentationSpec{Category: document.Presentation.Category, DefaultLocale: document.Presentation.Locales.Default, Summary: document.Plugin.DisplayName, Description: []string{document.Plugin.DisplayName}, Highlights: []string{}, Keywords: []string{document.Plugin.DisplayName}, Localizations: []PresentationLocalizationSpec{}, Icon: document.Presentation.Icon},
-		Surfaces:           document.Surfaces,
-		CapabilityBindings: document.CapabilityBindings,
-		Methods:            document.Methods,
-		Storage:            document.Storage,
-		NetworkAccess:      document.NetworkAccess,
-		Process:            document.Process,
-		Background:         document.Background,
-		Settings:           document.Settings,
-		Intents:            document.Intents,
-	}
-	for _, worker := range document.Workers {
-		current.Workers = append(current.Workers, WorkerSpec{WorkerID: worker.WorkerID, Artifact: worker.Artifact, Mode: worker.Mode, Scope: worker.Scope, MemoryLimitBytes: worker.MemoryLimitBytes})
-	}
-	preWeb := false
-	if len(current.Surfaces) > 0 && current.Surfaces[0].Web.Root == "" {
-		var surfaces []map[string]json.RawMessage
-		if err := json.Unmarshal(fields["surfaces"], &surfaces); err != nil {
-			return Manifest{}, err
-		}
-		preWeb = true
-		for _, surface := range surfaces {
-			if _, present := surface["web"]; present {
-				preWeb = false
-			}
-		}
-	}
-	validation := current
-	validation.SchemaVersion = SchemaVersionV10
-	if err := validate(validation, preWeb); err != nil {
-		return Manifest{}, err
-	}
-	return current, nil
-}
-
-type v9Presentation struct {
-	Category AppCategory           `json:"category,omitempty"`
-	Icon     *PresentationIconSpec `json:"icon,omitempty"`
-	Locales  struct {
-		Default string `json:"default"`
-	} `json:"locales"`
 }
 
 type v10Presentation struct {
@@ -263,7 +117,7 @@ type v10Presentation struct {
 	} `json:"locales"`
 }
 
-type v9Worker struct {
+type v10Worker struct {
 	WorkerID         string     `json:"worker_id"`
 	Artifact         string     `json:"artifact"`
 	Mode             WorkerMode `json:"mode"`
@@ -330,7 +184,7 @@ func decodeV10(raw []byte) (Manifest, error) {
 	for _, worker := range document.Workers {
 		current.Workers = append(current.Workers, WorkerSpec{WorkerID: worker.WorkerID, Artifact: worker.Artifact, Mode: worker.Mode, Scope: worker.Scope, MemoryLimitBytes: worker.MemoryLimitBytes})
 	}
-	if err := validate(current, false); err != nil {
+	if err := Validate(current); err != nil {
 		return Manifest{}, err
 	}
 	return current, nil

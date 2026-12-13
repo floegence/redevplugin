@@ -382,16 +382,20 @@ func clonePluginRecord(record PluginRecord) (PluginRecord, error) {
 }
 
 func RunnablePluginRecord(record PluginRecord) bool {
-	// Persisted pre-Web packages remain manageable data, never execution input.
-	for _, surface := range record.Manifest.Surfaces {
-		if surface.Web.Root == "" {
-			return false
-		}
+	return ValidateRunnablePluginRecord(record) == nil
+}
+
+var ErrInvalidPackageSource = errors.New("invalid installed package source")
+
+func ValidateRunnablePluginRecord(record PluginRecord) error {
+	if err := manifest.Validate(record.Manifest); err != nil {
+		return err
 	}
-	if !validPackageSourceProvenance(record.PackageSourceProvenance) ||
-		!validExecutionApprovalStatus(record.ExecutionApproval.Status) {
-		return false
+	if !validPackageSourceProvenance(record.PackageSourceProvenance) {
+		return ErrInvalidPackageSource
 	}
-	return record.ExecutionApproval.Status == ExecutionApprovalUserApproved ||
-		record.ExecutionApproval.Status == ExecutionApprovalPolicyApproved
+	if record.DeletedAt != nil || !RunnableAuthorizationState(authorizationStateFromRecord(record)) {
+		return fmt.Errorf("%w: installation is not authorized", security.ErrPolicyDenied)
+	}
+	return nil
 }

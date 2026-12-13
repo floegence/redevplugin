@@ -12,8 +12,51 @@ import (
 
 	"github.com/floegence/redevplugin/v3/internal/runtimeclient"
 	"github.com/floegence/redevplugin/v3/pkg/capability"
+	"github.com/floegence/redevplugin/v3/pkg/registry"
 	"github.com/floegence/redevplugin/v3/pkg/runtimetarget"
 )
+
+func TestInventoryAndRecoveryAgreeOnManifestAdmission(t *testing.T) {
+	platform, _, _ := newTestHost(t)
+	ctx := hostTestContext()
+	record := installAndEnablePlugin(t, platform, buildFixturePackage(t))
+	for _, schema := range []string{"redevplugin.manifest.v9", "redevplugin.manifest.v11"} {
+		record.Manifest.SchemaVersion = schema
+		state := platform.pluginActionState(ctx, record)
+		cause := platform.recoverEnabledRuntimeState(ctx, record)
+		reason, action, _ := classifyRefreshFailure(cause)
+		if registry.RunnablePluginRecord(record) || state.CanOpen || state.CanEnable || !state.CanDisable || !state.CanUninstall || state.BlockedReason != PluginActionBlockedIncompatible || state.RecoveryAction != "update" || !errors.Is(cause, ErrPluginRuntimeIncompatible) || reason != "manifest_incompatible" || action != "update" {
+			t.Fatalf("%s: state=%+v cause=%v reason=%s action=%s", schema, state, cause, reason, action)
+		}
+	}
+}
+
+func TestInventoryUpdateCheckRequiresRetrievableSource(t *testing.T) {
+	platform, _, _ := newTestHost(t)
+	ctx := hostTestContext()
+	record := installAndEnablePlugin(t, platform, buildFixturePackage(t))
+	for _, source := range []struct {
+		provenance registry.PackageSourceProvenance
+		available  bool
+	}{
+		{record.PackageSourceProvenance, false},
+		{registry.PackageSourceProvenance{Kind: registry.PackageSourcePackageUpload}, false},
+		{registry.PackageSourceProvenance{Kind: registry.PackageSourcePackageURL}, false},
+		{registry.PackageSourceProvenance{Kind: registry.PackageSourcePackageURL, SourceURL: "http://example.org/app.redevplugin"}, false},
+		{registry.PackageSourceProvenance{Kind: registry.PackageSourceGitHubRepository, RepositoryURL: "https://example.org/example/apps", GitHubRepositoryID: "123"}, false},
+		{registry.PackageSourceProvenance{Kind: registry.PackageSourceGitHubRepository, RepositoryURL: "https://github.com/example/apps", GitHubRepositoryID: "0"}, false},
+		{registry.PackageSourceProvenance{Kind: registry.PackageSourcePackageURL, SourceURL: "https://example.org/app.redevplugin"}, true},
+		{registry.PackageSourceProvenance{Kind: registry.PackageSourceGitHubRepository, RepositoryURL: "https://github.com/example/apps"}, false},
+		{registry.PackageSourceProvenance{Kind: registry.PackageSourceGitHubRepository, RepositoryURL: "https://github.com/example/apps", GitHubRepositoryID: "123"}, true},
+	} {
+		record.PackageSourceProvenance = source.provenance
+		state := platform.pluginActionState(ctx, record)
+		_, err := installedUpdateSource(record)
+		if state.CanCheckForUpdate != source.available || (err == nil) != source.available {
+			t.Fatalf("source=%+v state=%+v error=%v", source.provenance, state, err)
+		}
+	}
+}
 
 type startupSurfaceSink struct {
 	published chan SurfaceSnapshot

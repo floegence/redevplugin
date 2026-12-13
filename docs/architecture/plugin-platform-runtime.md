@@ -40,7 +40,7 @@ If a host needs more than adapter registration, route mounting, artifact
 selection, or product UI around ReDevPlugin, the missing reusable behavior
 belongs in ReDevPlugin first.
 
-Manifest v9 methods are executable contracts, not descriptive metadata. Both
+Manifest v10 methods are executable contracts, not descriptive metadata. Both
 request and response schemas are closed draft 2020-12 object schemas compiled
 during package validation. Manifest decoding and Host calls share one process-wide
 LRU keyed by exact serialized schema content and request/response resource identity.
@@ -51,7 +51,7 @@ contain no plugin, session, permission, or trust authority. The Host rejects
 request mismatches before dispatch, canonicalizes and redacts adapter/runtime
 data, and rejects response mismatches before an execution result becomes visible.
 
-Manifest v9 surfaces express only host-neutral `view`, `command`, or
+Manifest v10 surfaces express only host-neutral `view`, `command`, or
 `background` roles plus optional `primary`, `secondary`, or `utility` intent.
 They do not encode product placement. A host maps those roles into its own
 navigation, workspace, settings, or command UI.
@@ -619,28 +619,26 @@ user-scoped namespaces keep their original user ownership inside the generation.
 
 ### Persisted Package Identity And Current Execution
 
-Control-store migration and inventory retain original canonical bytes and hashes
-of installed pre-Web v9 packages, including historical versions. The bounded
-`manifest.DecodeStoredCanonical` reader shares current parsing and normalization,
-but recognizes the released all-pre-Web surface shape for data retention only.
-Mixed, partial, unknown, and future declarations remain rejected. It never assigns
-a Web root, changes a signature, or authorizes an old package.
-
-Current package admission remains strict. The registry excludes retained pre-Web
-packages from execution and startup prewarming. Host requests report the existing
-incompatible action state while inventory and lifecycle management remain usable.
-Enablement and downgrade validate the current contract before changing state.
-An explicit update approves its exact package independently of the retained disabled
-state. Updating to a current package preserves data and signed history. No retired
-renderer, bridge, or execution fallback exists.
+Package admission, active records and version history use the same canonical
+manifest v10 decoder. Unknown or malformed formats fail without rewriting the
+original bytes. Reconcile unsupported pre-release installations offline first.
+The registry validates the manifest, provenance and approval for inventory,
+prewarming and execution. A failed recovery is scoped to one revision, not
+a change to the user's enable preference. Only a retryable observation offers
+retry. Permission, package, policy and runtime failures have distinct actions.
 
 Schemas 1–3 bind proven same-shape history in the existing schema-4 transaction.
 Schemas 4–5 read the retained identity without rewriting the schema. Validation
 precedes writes; interrupted migration rolls back. No host-owned state is migrated.
-The generated `stored-manifest.schema.json` describes read-only inventory only.
-New package admission exclusively uses `manifest-v10.schema.json`. HTTP inventory
-omits absent historical Web metadata instead of inventing it. Hosts consume the
-generated types and action state without parsing historical package archives.
+Inventory and admission both reference `manifest-v10.schema.json`.
+`action_state.can_check_for_update` uses the same original-source requirements
+as preview and download. Supplying a file is a separate way to acquire a
+candidate, not a separate update or approval mechanism.
+
+Deleted records are not installed packages. Retained data recovery verifies
+the owner, application identity, revoke floor, bindings and manifest digests
+without interpreting or executing a tombstone's package bytes. The live
+target still requires full current admission and the exact same storage shape.
 
 ## macOS Runtime Signing
 

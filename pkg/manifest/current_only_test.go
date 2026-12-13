@@ -20,7 +20,7 @@ func TestDecodeRejectsLegacyManifestV8(t *testing.T) {
 }
 
 func TestDecodeRejectsV9ForCurrentAdmission(t *testing.T) {
-	legacy := strings.Replace(string(currentOnlyManifestJSON("")), SchemaVersionV10, SchemaVersionV9, 1)
+	legacy := strings.Replace(string(currentOnlyManifestJSON("")), SchemaVersionV10, "redevplugin.manifest.v9", 1)
 	legacy = strings.Replace(legacy, `"app":{"app_id":"com.example.current","display_name":"Current","version":"1.0.0"}`, `"plugin":{"plugin_id":"com.example.current","display_name":"Current","version":"1.0.0"}`, 1)
 	if _, _, err := DecodeCanonical(bytes.NewReader([]byte(legacy))); err == nil {
 		t.Fatal("DecodeCanonical() accepted the retained v9 identity format")

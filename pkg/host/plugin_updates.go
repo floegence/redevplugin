@@ -6,8 +6,10 @@ import (
 	"fmt"
 	"reflect"
 	"slices"
+	"strconv"
 	"time"
 
+	"github.com/floegence/redevplugin/v3/pkg/externalsource"
 	"github.com/floegence/redevplugin/v3/pkg/registry"
 	"github.com/floegence/redevplugin/v3/pkg/repositoryindex"
 	"github.com/floegence/redevplugin/v3/pkg/sessionctx"
@@ -101,6 +103,9 @@ func (h *Host) InspectPluginUpdate(ctx context.Context, req InspectPluginUpdateR
 }
 
 func installedUpdateSource(current registry.PluginRecord) (ExternalPackageSource, error) {
+	if !retrievableUpdateSource(current.PackageSourceProvenance) {
+		return ExternalPackageSource{}, fmt.Errorf("%w: select a package source explicitly", ErrExternalPackageRequestInvalid)
+	}
 	source := ExternalPackageSource{Kind: string(current.PackageSourceProvenance.Kind)}
 	switch current.PackageSourceProvenance.Kind {
 	case registry.PackageSourceGitHubRepository:
@@ -109,15 +114,23 @@ func installedUpdateSource(current registry.PluginRecord) (ExternalPackageSource
 		source.RepositoryID = current.PackageSourceProvenance.GitHubRepositoryID
 	case registry.PackageSourcePackageURL:
 		source.URL = current.PackageSourceProvenance.SourceURL
-	default:
-		return ExternalPackageSource{}, fmt.Errorf("%w: select a package source explicitly", ErrExternalPackageRequestInvalid)
 	}
 	return source, nil
 }
 
 func retrievableUpdateSource(source registry.PackageSourceProvenance) bool {
-	return source.Kind == registry.PackageSourceGitHubRepository && source.GitHubRepositoryID != "" && source.RepositoryURL != "" || source.Kind == registry.PackageSourcePackageURL && source.SourceURL != ""
+	switch source.Kind {
+	case registry.PackageSourceGitHubRepository:
+		repositoryID, err := strconv.ParseInt(source.GitHubRepositoryID, 10, 64)
+		return err == nil && repositoryID > 0 && strconv.FormatInt(repositoryID, 10) == source.GitHubRepositoryID && externalsource.ValidGitHubRepositoryURL(source.RepositoryURL)
+	case registry.PackageSourcePackageURL:
+		_, err := externalsource.ParseDirectPackageURL(source.SourceURL)
+		return err == nil
+	default:
+		return false
+	}
 }
+
 func validateAutomaticUpdate(current, next registry.PluginRecord) error {
 	if !current.AutomaticUpdates || !retrievableUpdateSource(current.PackageSourceProvenance) {
 		return fmt.Errorf("%w: automatic updates are not enabled", ErrExternalPackageRequestInvalid)

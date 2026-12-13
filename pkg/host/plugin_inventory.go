@@ -36,6 +36,7 @@ type PluginActionState struct {
 	CanEnable          bool                       `json:"can_enable"`
 	CanDisable         bool                       `json:"can_disable"`
 	CanUninstall       bool                       `json:"can_uninstall"`
+	CanCheckForUpdate  bool                       `json:"can_check_for_update"`
 	BlockedReason      PluginActionBlockedReason  `json:"blocked_reason,omitempty"`
 	MissingPermissions []string                   `json:"missing_permissions,omitempty"`
 	RecoveryAction     string                     `json:"recovery_action,omitempty"`
@@ -156,7 +157,7 @@ func (h *Host) publishStartupInventory(ctx context.Context) (bool, error) {
 	})
 	hasEnabled := false
 	for _, record := range records {
-		if record.EnableState == registry.EnableEnabled {
+		if record.EnableState == registry.EnableEnabled && registry.RunnablePluginRecord(record) {
 			hasEnabled = true
 			if err := h.publishEnabledSurfaces(ctx, record); err != nil {
 				return false, err
@@ -167,7 +168,8 @@ func (h *Host) publishStartupInventory(ctx context.Context) (bool, error) {
 }
 
 func (h *Host) pluginActionState(ctx context.Context, record registry.PluginRecord) PluginActionState {
-	state := h.pluginActionStateWithAuthorization(record, func() error { return h.pluginAuthorizationError(ctx, record) })
+	admission := registry.ValidateRunnablePluginRecord(record)
+	state := pluginActionStateWithAuthorization(record, admission, func() error { return h.pluginAuthorizationError(ctx, record) })
 	scoped := false
 	for _, surface := range record.Manifest.Surfaces {
 		scoped = scoped || surface.RequiredMethods != nil
@@ -178,7 +180,7 @@ func (h *Host) pluginActionState(ctx context.Context, record registry.PluginReco
 	state.Surfaces = make([]PluginSurfaceActionState, 0, len(record.Manifest.Surfaces))
 	canOpen := false
 	for _, surface := range record.Manifest.Surfaces {
-		surfaceState := h.pluginActionStateWithAuthorization(record, func() error { return h.surfaceAuthorizationError(ctx, record, surface) })
+		surfaceState := pluginActionStateWithAuthorization(record, admission, func() error { return h.surfaceAuthorizationError(ctx, record, surface) })
 		state.Surfaces = append(state.Surfaces, PluginSurfaceActionState{SurfaceID: surface.SurfaceID, CanOpen: surfaceState.CanOpen, BlockedReason: surfaceState.BlockedReason, MissingPermissions: surfaceState.MissingPermissions})
 		canOpen = canOpen || surfaceState.CanOpen
 	}
@@ -191,18 +193,24 @@ func (h *Host) pluginActionState(ctx context.Context, record registry.PluginReco
 	return state
 }
 
-func (h *Host) pluginActionStateWithAuthorization(record registry.PluginRecord, authorize func() error) PluginActionState {
+func pluginActionStateWithAuthorization(record registry.PluginRecord, admission error, authorize func() error) PluginActionState {
 	state := PluginActionState{CanUninstall: true}
 	if record.DeletedAt != nil {
 		state.CanUninstall = false
 		state.BlockedReason = PluginActionBlockedPackageInvalid
 		return state
 	}
-	if state.BlockedReason == "" && !registry.RunnablePluginRecord(record) {
+	state.CanCheckForUpdate = retrievableUpdateSource(record.PackageSourceProvenance)
+	switch {
+	case errors.Is(admission, registry.ErrInvalidPackageSource):
 		state.BlockedReason = PluginActionBlockedPackageInvalid
-	}
-	if state.BlockedReason == PluginActionBlockedPackageInvalid && manifest.Validate(record.Manifest) != nil {
+		state.RecoveryAction = "update"
+		state.CanCheckForUpdate = false
+	case errors.Is(admission, security.ErrPolicyDenied):
+		state.BlockedReason = PluginActionBlockedPolicy
+	case admission != nil:
 		state.BlockedReason = PluginActionBlockedIncompatible
+		state.RecoveryAction = "update"
 	}
 	if state.BlockedReason == "" && record.EnableState == registry.EnableEnabled {
 		err := authorize()
@@ -225,8 +233,7 @@ func (h *Host) pluginActionStateWithAuthorization(record registry.PluginRecord, 
 		}
 		state.CanEnable = record.EnableState == registry.EnableDisabledByUser && state.BlockedReason == PluginActionBlockedDisabled
 	}
-	if state.BlockedReason == PluginActionBlockedRuntimeUnavailable ||
-		state.BlockedReason == PluginActionBlockedIncompatible {
+	if state.BlockedReason == PluginActionBlockedRuntimeUnavailable {
 		state.RecoveryAction = "retry"
 	}
 	return state

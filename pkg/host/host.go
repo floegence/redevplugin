@@ -4296,16 +4296,28 @@ func failedPluginRefreshResultForError(pluginInstanceID string, cause error) ref
 }
 
 func classifyRefreshFailure(cause error) (refreshEnabledPluginFailureReason, refreshEnabledPluginFailureAction, string) {
-	if cause == nil {
-		return refreshFailureReasonUnknown, refreshFailureActionRetry, refreshEnabledPluginFailureMessage
-	}
-	if errors.Is(cause, context.DeadlineExceeded) {
+	var invalid manifest.ValidationError
+	switch {
+	case errors.Is(cause, context.DeadlineExceeded):
 		return refreshFailureReasonRecoveryTimeout, refreshFailureActionRetry, "Plugin runtime recovery timed out; retry to continue"
-	}
-	if errors.Is(cause, context.Canceled) {
+	case errors.Is(cause, context.Canceled):
 		return refreshFailureReasonRecoveryCanceled, refreshFailureActionRetry, "Plugin runtime recovery was canceled; retry to continue"
+	case errors.As(cause, &invalid):
+		return "manifest_incompatible", "update", "The application manifest is incompatible"
+	case errors.Is(cause, registry.ErrInvalidPackageSource):
+		return "package_invalid", "update", "The installed package source is invalid"
+	case errors.Is(cause, permissions.ErrPermissionDenied):
+		return "permission_required", "review_permissions", "A required permission is missing"
+	case errors.Is(cause, security.ErrPolicyDenied):
+		return "policy_restricted", refreshFailureActionContactAdmin, "Execution is restricted by policy"
+	case errors.Is(cause, ErrPluginRuntimeNotConfigured):
+		return "runtime_unavailable", refreshFailureActionContactAdmin, "The runtime is not configured"
+	case isWorkerRuntimeUnavailable(cause):
+		return "runtime_unavailable", refreshFailureActionRetry, "The runtime is not ready"
+	case errors.Is(cause, ErrPluginRuntimeIncompatible):
+		return "runtime_incompatible", refreshFailureActionContactAdmin, "The runtime is incompatible"
 	}
-	return refreshFailureReasonUnknown, refreshFailureActionRetry, refreshEnabledPluginFailureMessage
+	return refreshFailureReasonUnknown, refreshFailureActionContactAdmin, refreshEnabledPluginFailureMessage
 }
 
 func refreshFailureDiagnosticDetails(cause error) observability.DiagnosticDetails {
@@ -7898,11 +7910,12 @@ func localImportMetadata(now time.Time) map[string]string {
 
 // checkRunnable validates installed package authorization without changing runtime state.
 func (h *Host) checkRunnable(ctx context.Context, record registry.PluginRecord) (bool, error) {
-	if err := manifest.Validate(record.Manifest); err != nil {
-		return false, fmt.Errorf("%w: %v", ErrPluginRuntimeIncompatible, err)
+	err := registry.ValidateRunnablePluginRecord(record)
+	if err == nil {
+		return false, nil
 	}
-	if !registry.RunnablePluginRecord(record) {
-		return true, fmt.Errorf("%w: installation is not authorized", security.ErrPolicyDenied)
+	if errors.Is(err, security.ErrPolicyDenied) || errors.Is(err, registry.ErrInvalidPackageSource) {
+		return true, err
 	}
-	return false, nil
+	return false, fmt.Errorf("%w: %w", ErrPluginRuntimeIncompatible, err)
 }

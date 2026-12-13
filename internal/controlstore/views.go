@@ -95,15 +95,23 @@ func (s *Store) decodeRegistryPluginRecord(raw []byte) (registry.PluginRecord, e
 	return decodeRegistryPluginRecordWith(raw, s.manifests.decode)
 }
 
-func decodeRegistryPluginRecordWith(raw []byte, decode func(json.RawMessage) (manifest.Manifest, string, error)) (registry.PluginRecord, error) {
+func decodeRecordEnvelope(raw []byte) (durableRegistryPluginRecord, error) {
 	var durable durableRegistryPluginRecord
 	decoder := json.NewDecoder(bytes.NewReader(raw))
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&durable); err != nil {
-		return registry.PluginRecord{}, fmt.Errorf("%w: plugin record JSON: %v", ErrIncompatible, err)
+		return durableRegistryPluginRecord{}, fmt.Errorf("%w: plugin record JSON: %v", ErrIncompatible, err)
 	}
 	if err := decoder.Decode(&struct{}{}); !errors.Is(err, io.EOF) {
-		return registry.PluginRecord{}, fmt.Errorf("%w: plugin record JSON trailing value", ErrIncompatible)
+		return durableRegistryPluginRecord{}, fmt.Errorf("%w: plugin record JSON trailing value", ErrIncompatible)
+	}
+	return durable, nil
+}
+
+func decodeRegistryPluginRecordWith(raw []byte, decode func(json.RawMessage) (manifest.Manifest, string, error)) (registry.PluginRecord, error) {
+	durable, err := decodeRecordEnvelope(raw)
+	if err != nil {
+		return registry.PluginRecord{}, err
 	}
 	record := durable.PluginRecord
 	current, canonical, err := decode(durable.Manifest)
@@ -144,7 +152,7 @@ func decodeExactCanonicalManifest(raw json.RawMessage) (manifest.Manifest, strin
 	if len(raw) == 0 {
 		return manifest.Manifest{}, "", errors.New("canonical manifest is required")
 	}
-	decoded, canonical, err := manifest.DecodeStoredCanonical(bytes.NewReader(raw))
+	decoded, canonical, err := manifest.DecodeCanonical(bytes.NewReader(raw))
 	if err != nil {
 		return manifest.Manifest{}, "", err
 	}

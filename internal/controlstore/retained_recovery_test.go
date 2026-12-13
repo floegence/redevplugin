@@ -1,13 +1,51 @@
 package controlstore
 
 import (
+	"crypto/sha256"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"testing"
 	"time"
 
 	"github.com/floegence/redevplugin/v3/pkg/plugindata"
 	"github.com/floegence/redevplugin/v3/pkg/registry"
 )
+
+func TestTombstoneChecksIdentityAndDigestWithoutDecodingPackage(t *testing.T) {
+	ctx := pluginDataCatalogContext("env-recovery", "user-recovery")
+	store := openPluginDataCatalogStore(t)
+	defer store.Close()
+	record := putPluginDataCatalogRecord(t, store, ctx, "retained")
+	if _, err := store.CommitUninstall(ctx, plugindata.CommitUninstallRequest{PluginInstanceID: record.PluginInstanceID, ExpectedManagementRevision: record.ManagementRevision, Now: time.Now().UTC()}); err != nil {
+		t.Fatal(err)
+	}
+	envelope, err := getControlRecordEnvelope(ctx, store.db, "env-recovery", record.PluginInstanceID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	envelope.Manifest = json.RawMessage(`{"schema_version":"archived"}`)
+	envelope.ManifestHash = fmt.Sprintf("sha256:%x", sha256.Sum256(envelope.Manifest))
+	write := func() {
+		raw, err := json.Marshal(envelope)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err = store.db.ExecContext(ctx, "UPDATE plugin_records SET manifest_sha256=?,record_json=? WHERE plugin_instance_id=?", envelope.ManifestHash, string(raw), record.PluginInstanceID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write()
+	retained, err := getControlRecordEnvelope(ctx, store.db, "env-recovery", record.PluginInstanceID)
+	if err != nil || string(retained.Manifest) != string(envelope.Manifest) || retained.DeletedAt == nil {
+		t.Fatalf("lost deleted package identity: %v", err)
+	}
+	envelope.Manifest = json.RawMessage(`{}`)
+	write()
+	if _, err := getControlRecordEnvelope(ctx, store.db, "env-recovery", record.PluginInstanceID); !errors.Is(err, ErrIncompatible) {
+		t.Fatalf("accepted tampered tombstone: %v", err)
+	}
+}
 
 func TestRetainedRecoveryPreservesBothGenerations(t *testing.T) {
 	ctx := pluginDataCatalogContext("env-recovery", "user-recovery")
