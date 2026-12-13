@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -13,10 +14,44 @@ import {
   assertSafePackagedFile,
   buildRustSourcePackages,
   exactSparseIndexEntry,
+  primeLockedDownloads,
   rustSourcePackages,
   validateSourcePackageMetadata,
   writeRegistryEntry,
 } from "./rust_source_packages.mjs";
+
+test("isolated packaging reuses only verified locked downloads, not configuration or unpacked sources", () => {
+  const root = mkdtempSync(join(tmpdir(), "locked-downloads-"));
+  try {
+    const registry = "index.crates.io-1949cf8c6b5b557f";
+    const cache = join(root, "cache");
+    const target = join(root, "isolated");
+    const archive = join("registry/cache", registry, "example-1.0.0.crate");
+    const index = join("registry/index", registry, ".cache/ex/am/example");
+    const bytes = Buffer.from("locked bytes");
+    const checksum = createHash("sha256").update(bytes).digest("hex");
+    const locks = { "example@1.0.0": checksum };
+    const entry = { name: "example", vers: "1.0.0", cksum: checksum };
+    mkdirSync(join(cache, "registry/cache", registry), { recursive: true });
+    mkdirSync(join(cache, "registry/index", registry, ".cache/ex/am"), { recursive: true });
+    mkdirSync(join(cache, "registry/src"), { recursive: true });
+    writeFileSync(join(cache, "config.toml"), "not a build input");
+    writeFileSync(join(cache, "registry/src/unpacked"), "not a build input");
+    writeFileSync(join(cache, archive), bytes);
+    primeLockedDownloads(cache, target, locks);
+    assert.equal(existsSync(target), false);
+    writeFileSync(join(cache, index), Buffer.concat([Buffer.from([3, 2, 0, 0, 0]), Buffer.from(`etag: test\0${entry.vers}\0${JSON.stringify(entry)}\0`)]));
+    primeLockedDownloads(cache, target, locks);
+    assert.deepEqual(readFileSync(join(target, archive)), bytes);
+    assert.equal(existsSync(join(target, "config.toml")), false);
+    assert.equal(existsSync(join(target, "registry/src")), false);
+    writeFileSync(join(cache, archive), "changed");
+    assert.throws(() => primeLockedDownloads(cache, target, locks), /checksum mismatch/);
+    assert.throws(() => primeLockedDownloads(cache, target, { "../unsafe@1.0.0": checksum }), /invalid locked/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
 
 test("isolated packaging reads exactly the locked official sparse coordinate", () => {
   const entry = { name: "example", vers: "2.0.0", cksum: "a".repeat(64), deps: [], yanked: false };

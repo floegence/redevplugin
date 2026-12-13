@@ -28,6 +28,7 @@ const rustToolchainMatch = rustToolchainSource.match(/^channel\s*=\s*"([0-9]+\.[
 if (!rustToolchainMatch) throw new Error("rust-toolchain.toml must pin an exact stable Rust version");
 export const rustToolchain = rustToolchainMatch[1];
 const OFFICIAL_REGISTRY_SOURCE = "registry+https://github.com/rust-lang/crates.io-index";
+const officialSparseRegistry = "index.crates.io-1949cf8c6b5b557f";
 
 export { rustSourcePackages } from "./rust_source_coordinates.mjs";
 import { rustSourcePackages } from "./rust_source_coordinates.mjs";
@@ -68,6 +69,8 @@ export async function buildRustSourcePackages({ allowDirty = true, keepTemporary
   mkdirSync(unpackedRoot, { recursive: true });
 
   try {
+    const locks = officialLocks();
+    if (process.env.CARGO_HOME) primeLockedDownloads(process.env.CARGO_HOME, cargoHome, locks);
     const seedEnvironment = cargoEnvironment(cargoHome);
     run("cargo", ["fetch", "--locked"], { cwd: root, env: seedEnvironment });
     const workspaceMetadata = JSON.parse(run("cargo", [
@@ -76,7 +79,7 @@ export async function buildRustSourcePackages({ allowDirty = true, keepTemporary
       "--format-version",
       "1",
     ], { cwd: root, env: seedEnvironment }));
-    seedExternalRegistry({ cargoHome, registryRoot, workspaceMetadata });
+    seedExternalRegistry({ cargoHome, registryRoot, workspaceMetadata, locks });
     writeCargoSourceReplacement(cargoHome, registryRoot);
 
     const packageEnvironment = cargoEnvironment(cargoHome, {
@@ -240,25 +243,51 @@ export function writeRegistryEntry(registryRoot, entry) {
   writeFileSync(path, `${current.map((value) => JSON.stringify(value)).join("\n")}\n`);
 }
 
-function seedExternalRegistry({ cargoHome, registryRoot, workspaceMetadata }) {
-  const source = "index.crates.io-1949cf8c6b5b557f";
-  const locks = JSON.parse(run("python3", ["-I", "-c", [
+function officialLocks() {
+  return JSON.parse(run("python3", ["-I", "-c", [
     "import json, sys, tomllib",
     "with open('Cargo.lock', 'rb') as lock: packages = tomllib.load(lock)['package']",
     "print(json.dumps({p['name'] + '@' + p['version']: p['checksum'] for p in packages if p.get('source') == sys.argv[1]}))",
   ].join("\n"), OFFICIAL_REGISTRY_SOURCE]));
-  for (const pkg of workspaceMetadata.packages.filter(({ source }) => source === OFFICIAL_REGISTRY_SOURCE)) {
-    const coordinate = `${pkg.name}@${pkg.version}`;
-    const filename = `${pkg.name}-${pkg.version}.crate`;
-    const archive = join(cargoHome, "registry/cache", source, filename);
-    const index = join(cargoHome, "registry/index", source, ".cache", registryIndexPath(pkg.name));
-    const info = lstatSync(index);
-    if (!info.isFile() || info.size > MAX_INDEX_BYTES) throw new Error(`invalid official Cargo index for ${coordinate}`);
-    const entry = exactSparseIndexEntry(readFileSync(index), pkg.name, pkg.version);
-    if (!/^[0-9a-f]{64}$/.test(locks[coordinate] ?? "") || entry.cksum !== locks[coordinate] || sha256(readFileSync(archive)) !== locks[coordinate]) {
-      throw new Error(`locked official checksum mismatch for ${coordinate}`);
+}
+
+function lockedDownload(cargoHome, name, version, checksum, optional = false) {
+  const coordinate = `${name}@${version}`;
+  if (!/^[a-zA-Z0-9_-]+$/.test(name) || !/^[a-zA-Z0-9.+-]+$/.test(version) || !/^[0-9a-f]{64}$/.test(checksum ?? "")) {
+    throw new Error(`invalid locked official coordinate ${coordinate}`);
+  }
+  const filename = `${name}-${version}.crate`;
+  const archivePath = join("registry/cache", officialSparseRegistry, filename);
+  const indexPath = join("registry/index", officialSparseRegistry, ".cache", registryIndexPath(name));
+  const archive = join(cargoHome, archivePath);
+  const index = join(cargoHome, indexPath);
+  if (optional && (!existsSync(archive) || !existsSync(index))) return;
+  const info = lstatSync(index);
+  if (!info.isFile() || info.size > MAX_INDEX_BYTES || !lstatSync(archive).isFile()) throw new Error(`invalid official Cargo files for ${coordinate}`);
+  const sparse = readFileSync(index);
+  const entry = exactSparseIndexEntry(sparse, name, version);
+  const bytes = readFileSync(archive);
+  if (entry.cksum !== checksum || sha256(bytes) !== checksum) throw new Error(`locked official checksum mismatch for ${coordinate}`);
+  return { archivePath, indexPath, filename, bytes, sparse, entry };
+}
+
+export function primeLockedDownloads(cache, destination, locks) {
+  for (const [coordinate, checksum] of Object.entries(locks)) {
+    const [name, version] = coordinate.split("@");
+    const download = lockedDownload(cache, name, version, checksum, true);
+    if (!download) continue;
+    for (const [path, bytes] of [[download.archivePath, download.bytes], [download.indexPath, download.sparse]]) {
+      const target = join(destination, path);
+      mkdirSync(dirname(target), { recursive: true });
+      writeFileSync(target, bytes);
     }
-    cpSync(archive, join(registryRoot, filename));
+  }
+}
+
+function seedExternalRegistry({ cargoHome, registryRoot, workspaceMetadata, locks }) {
+  for (const pkg of workspaceMetadata.packages.filter(({ source }) => source === OFFICIAL_REGISTRY_SOURCE)) {
+    const { filename, bytes, entry } = lockedDownload(cargoHome, pkg.name, pkg.version, locks[`${pkg.name}@${pkg.version}`]);
+    writeFileSync(join(registryRoot, filename), bytes);
     writeRegistryEntry(registryRoot, entry);
   }
 }
