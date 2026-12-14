@@ -9,6 +9,8 @@ const (
 	ErrPackageTooLarge               ErrorCode = "PLUGIN_PACKAGE_TOO_LARGE"
 	ErrPackagePathForbidden          ErrorCode = "PLUGIN_PACKAGE_PATH_FORBIDDEN"
 	ErrReleaseNetwork                ErrorCode = "PLUGIN_RELEASE_NETWORK"
+	ErrReleaseGitHubRateLimited      ErrorCode = "PLUGIN_RELEASE_GITHUB_RATE_LIMITED"
+	ErrReleaseSourceInvalid          ErrorCode = "PLUGIN_RELEASE_SOURCE_INVALID"
 	ErrReleaseTimeout                ErrorCode = "PLUGIN_RELEASE_TIMEOUT"
 	ErrReleaseAssetMissing           ErrorCode = "PLUGIN_RELEASE_ASSET_MISSING"
 	ErrReleaseAssetIntegrity         ErrorCode = "PLUGIN_RELEASE_ASSET_INTEGRITY"
@@ -93,6 +95,8 @@ var platformErrorCodes = []ErrorCode{
 	ErrPackageTooLarge,
 	ErrPackagePathForbidden,
 	ErrReleaseNetwork,
+	ErrReleaseGitHubRateLimited,
+	ErrReleaseSourceInvalid,
 	ErrReleaseTimeout,
 	ErrReleaseAssetMissing,
 	ErrReleaseAssetIntegrity,

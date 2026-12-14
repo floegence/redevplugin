@@ -240,14 +240,17 @@ func (client *GitHubRESTReleaseClient) getJSON(ctx context.Context, escapedPath 
 	}
 	response, err := client.http.Do(request)
 	if err != nil {
-		return githubAPIError("github_api", err)
+		if response != nil {
+			return githubAPIError("github_api", err)
+		}
+		return externalError(ErrorTransport, "github_api", githubAPIOrigin, err)
 	}
 	if response.Body == nil {
 		return githubAPIError("github_api", fmt.Errorf("GitHub API response body is missing"))
 	}
 	defer response.Body.Close()
 	if response.StatusCode != http.StatusOK {
-		return githubAPIError("github_api", fmt.Errorf("GitHub API returned HTTP status %d", response.StatusCode))
+		return githubStatusError(response, time.Now())
 	}
 	if encoding := strings.TrimSpace(response.Header.Get("Content-Encoding")); encoding != "" && !strings.EqualFold(encoding, "identity") {
 		return githubAPIError("github_api", fmt.Errorf("GitHub API response encoding is unsupported"))
@@ -258,7 +261,7 @@ func (client *GitHubRESTReleaseClient) getJSON(ctx context.Context, escapedPath 
 	}
 	raw, err := io.ReadAll(io.LimitReader(response.Body, githubAPIMaxResponseBytes+1))
 	if err != nil {
-		return githubAPIError("github_api", err)
+		return externalError(ErrorTransport, "github_api", githubAPIOrigin, err)
 	}
 	if len(raw) == 0 || len(raw) > githubAPIMaxResponseBytes {
 		return githubAPIError("github_api", fmt.Errorf("GitHub API response size is invalid"))
@@ -270,6 +273,28 @@ func (client *GitHubRESTReleaseClient) getJSON(ctx context.Context, escapedPath 
 		return githubAPIError("github_api", fmt.Errorf("GitHub API response projection is invalid"))
 	}
 	return nil
+}
+
+func githubStatusError(response *http.Response, now time.Time) error {
+	status := response.StatusCode
+	if serverTime, err := http.ParseTime(response.Header.Get("Date")); err == nil {
+		now = serverTime
+	}
+	delay := parseRetryAfter(response.Header.Get("Retry-After"), now)
+	exhausted := strings.TrimSpace(response.Header.Get("X-RateLimit-Remaining")) == "0"
+	if status != http.StatusTooManyRequests && !(status == http.StatusForbidden && (exhausted || delay > 0)) {
+		return NewHTTPStatusError("github_api", githubAPIOrigin, status, delay)
+	}
+	if exhausted {
+		reset, err := strconv.ParseInt(response.Header.Get("X-RateLimit-Reset"), 10, 64)
+		if err == nil && reset > now.Unix() && reset <= now.Add(maxRetryDelay).Unix() {
+			delay = max(delay, time.Unix(reset, 0).Sub(now))
+		}
+	}
+	if delay == 0 {
+		delay = time.Minute
+	}
+	return &Error{Code: ErrorGitHubRateLimited, Operation: "github_api", DisplayURL: githubAPIOrigin, StatusCode: status, RetryAfter: delay}
 }
 
 func validateGitHubAPIJSON(raw []byte) error {

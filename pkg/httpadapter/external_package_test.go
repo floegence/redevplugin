@@ -2,6 +2,7 @@ package httpadapter
 
 import (
 	"bytes"
+	"context"
 	"encoding/base64"
 	"encoding/json"
 	"io"
@@ -335,6 +336,56 @@ func TestUpdateReviewUsesStableConfirmationError(t *testing.T) {
 type repositoryQueryTransport func(*http.Request) (*http.Response, error)
 
 func (f repositoryQueryTransport) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+func TestGitHubFailureEnvelopesForPreviewAndInspection(t *testing.T) {
+	for _, test := range []struct {
+		name             string
+		upstream, status int
+		remaining        string
+		code             security.ErrorCode
+	}{
+		{"limit", 403, 429, "0", security.ErrReleaseGitHubRateLimited},
+		{"denied", 403, 400, "1", security.ErrReleaseSourceInvalid},
+		{"missing", 404, 400, "1", security.ErrReleaseAssetMissing},
+		{"outage", 503, 502, "0", security.ErrReleaseNetwork},
+		{"timeout", 0, 504, "", security.ErrReleaseTimeout},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			module := newHTTPExternalPackageModule(t)
+			calls := 0
+			module.GitHub.Transport = repositoryQueryTransport(func(*http.Request) (*http.Response, error) {
+				calls++
+				if test.upstream == 0 {
+					return nil, context.DeadlineExceeded
+				}
+				header := make(http.Header)
+				header.Set("X-RateLimit-Remaining", test.remaining)
+				if test.remaining == "0" {
+					header.Set("Retry-After", "21")
+				}
+				return &http.Response{StatusCode: test.upstream, Header: header, Body: io.NopCloser(strings.NewReader("secret-body"))}, nil
+			})
+			handler := mustNewHandler(t, newHTTPTestHostWithOptions(t, httpTestHostOptions{external: module}), allowHTTPTestGuard())
+			body := map[string]any{"source": map[string]string{"kind": "github_repository", "url": "https://github.com/example/private-source"}}
+			for _, path := range []string{"preview/query", "inspect"} {
+				if path == "inspect" {
+					body["intent"] = map[string]string{"action": "install"}
+				}
+				raw := externalPackageRequest(t, handler, "/_redevplugin/api/plugins/external-packages/"+path, body, test.status)
+				assertExternalPackageErrorCode(t, raw, test.code)
+				if bytes.Contains(raw, []byte("secret-body")) || bytes.Contains(raw, []byte("private-source")) || bytes.Contains(raw, []byte("X-RateLimit")) {
+					t.Fatalf("unsafe error: %s", raw)
+				}
+				if bytes.Contains(raw, []byte(`"retry_after_seconds":21`)) != (test.status == 429) || bytes.Contains(raw, []byte(`"mutation_outcome":"not_committed"`)) != (path == "inspect") {
+					t.Fatalf("failure details: %s", raw)
+				}
+			}
+			if calls != 2 {
+				t.Fatalf("unexpected retry: %d calls", calls)
+			}
+		})
+	}
+}
 
 func TestRepositoryAppQueryUsesPlatformIndexAndHostSelection(t *testing.T) {
 	index := `{"schema_version":"redevplugin.repository-index.v2","targets":[{"ecosystem":"redevplugin","host":"redeven","apps":[{"slug":"zulu","path":"zulu","manifest":"manifest.json","release":{"tag_template":"zulu-v{version}","package_asset_template":"plugin.redevplugin"}},{"slug":"alpha","path":"alpha","manifest":"manifest.json","release":{"tag_template":"alpha-v{version}","package_asset_template":"plugin.redevplugin"}}]}]}`

@@ -143,9 +143,16 @@ func (resolver *GitHubReleaseResolver) ResolvePackage(ctx context.Context, sourc
 		}
 	}
 	if err != nil {
-		return ResolvedGitHubAsset{}, externalError(ErrorGitHubRelease, "resolve_github", selected.RepositoryURL, errors.Join(err, resolver.fetcher.stage.Remove(fetched.Artifact)))
+		return ResolvedGitHubAsset{}, errors.Join(githubResolutionError(selected.RepositoryURL, err), resolver.fetcher.stage.Remove(fetched.Artifact))
 	}
 	return ResolvedGitHubAsset{AppID: selected.AppID, Version: selected.Version, RepositoryURL: selected.RepositoryURL, RepositoryID: selected.RepositoryID, ReleaseID: selected.ReleaseID, Tag: selected.Tag, ResolvedCommitSHA: selected.ResolvedCommitSHA, AssetID: selected.AssetID, AssetName: selected.AssetName, DeclaredSize: selected.DeclaredSize, Fetch: fetched}, nil
+}
+
+func githubResolutionError(repositoryURL string, err error) error {
+	if CodeOf(err) != "" {
+		return err
+	}
+	return externalError(ErrorGitHubRelease, "resolve_github", repositoryURL, err)
 }
 
 func (resolver *GitHubReleaseResolver) PreviewPackage(ctx context.Context, source GitHubRepositorySource) (GitHubPackagePreview, error) {
@@ -192,7 +199,7 @@ func (resolver *GitHubReleaseResolver) selectPackage(ctx context.Context, source
 	}
 	release, err := resolver.client.ReleaseByTag(ctx, owner, repository, tag)
 	if err != nil {
-		return githubPackageSelection{}, externalError(ErrorGitHubRelease, "resolve_github", repositoryURL, err)
+		return githubPackageSelection{}, githubResolutionError(repositoryURL, err)
 	}
 	if release.RepositoryID <= 0 || release.ReleaseID <= 0 || release.Tag == "" || strings.TrimSpace(release.Tag) != release.Tag || containsControl(release.Tag) || len(release.Tag) > 255 || (tag != "" && release.Tag != tag) || !isGitCommitSHA(release.ResolvedCommitSHA) {
 		return githubPackageSelection{}, externalError(ErrorGitHubRelease, "resolve_github", repositoryURL, fmt.Errorf("release identity is invalid"))

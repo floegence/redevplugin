@@ -1,5 +1,11 @@
 # Changelog
 
+## v3.49.0
+
+- Preserve GitHub API throttling, source, network and timeout failures across release discovery, download verification and installation. Only the fixed GitHub API can report `PLUGIN_RELEASE_GITHUB_RATE_LIMITED` (HTTP 429). A plain 403 is not evidence of throttling.
+- Expose a validated `details.retry_after_seconds` (1–86400) for throttled requests. Respect Retry-After and exhausted-quota reset times, using a one-minute pause without a usable hint. No headers, URLs or upstream messages are forwarded. Retry checks explicitly, never replay an installation or update commit.
+- Return `PLUGIN_RELEASE_SOURCE_INVALID` for invalid or inaccessible sources and retain a distinct missing-resource code. These are not connectivity or package-integrity failures.
+
 ## v3.48.0
 
 - Use a single manifest v10 contract for packages, installed records and version history. Pre-release state with other package formats must be reconciled offline before opening it. No legacy reader or in-place package rewriting is included.

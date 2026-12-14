@@ -1676,6 +1676,28 @@ test("platform client exposes closed plugin data revision conflicts", async () =
   );
 });
 
+test("GitHub throttling has a closed bounded retry hint and does not replay requests", async () => {
+  const source = { kind: "github_repository" as const, url: "https://github.com/example/apps" };
+  const code = "PLUGIN_RELEASE_GITHUB_RATE_LIMITED";
+  const fetch = new FakeFetch();
+  const client = new PluginPlatformClient({ fetch: fetch.fetch });
+  for (const seconds of [1, 86400]) {
+    const error = { code, message: "Rate limited", details: { retry_after_seconds: seconds } };
+    fetch.push({ ok: false, error }, 429);
+    await assert.rejects(client.previewExternalPackage({ source }), (failure) => failure instanceof PluginPlatformRequestError &&
+      failure.errorCode === code && failure.details.retry_after_seconds === seconds && failure.mutationOutcome === undefined);
+    fetch.push({ ok: false, error: { ...error, mutation_outcome: "not_committed" } }, 429);
+    await assert.rejects(client.inspectExternalPackage({ source, intent: { action: "install" } }), (failure) => failure instanceof PluginPlatformRequestError &&
+      failure.errorCode === code && failure.details.retry_after_seconds === seconds && failure.mutationOutcome === "not_committed");
+  }
+  assert.equal(fetch.calls.length, 4);
+  for (const details of [{}, { retry_after_seconds: 0 }, { retry_after_seconds: 1.1 }, { retry_after_seconds: 86401 },
+    { retry_after_seconds: "8" }, { retry_after_seconds: 12, url: "secret" }]) {
+    fetch.push({ ok: false, error: { code, message: "Invalid", details } }, 429);
+    await assert.rejects(client.previewExternalPackage({ source }), (failure) => failure instanceof PluginTransportError);
+  }
+});
+
 test("platform client exposes host error details separately from data", async () => {
   const fetch = new FakeFetch();
   fetch.push({

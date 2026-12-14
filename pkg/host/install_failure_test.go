@@ -17,6 +17,11 @@ func TestInstallFailureClassifiesKnownPlatformFailures(t *testing.T) {
 		want security.ErrorCode
 	}{
 		{name: "adapter", err: ErrAdapterFailure, want: security.ErrAdapterFailure},
+		{name: "GitHub throttled", err: &externalsource.Error{Code: externalsource.ErrorGitHubRateLimited}, want: security.ErrReleaseGitHubRateLimited},
+		{name: "non API throttling", err: externalsource.NewHTTPStatusError("fetch", "https://example.org/", 429, 0), want: security.ErrReleaseNetwork},
+		{name: "access denied", err: externalsource.NewHTTPStatusError("fetch", "https://example.org/", 403, 0), want: security.ErrReleaseSourceInvalid},
+		{name: "unavailable", err: externalsource.NewHTTPStatusError("fetch", "https://example.org/", 503, 0), want: security.ErrReleaseNetwork},
+		{name: "asset missing", err: &externalsource.Error{Code: externalsource.ErrorGitHubAssetMissing}, want: security.ErrReleaseAssetMissing},
 		{name: "feature", err: FeatureNotConfiguredError{Features: []Feature{FeatureCapability}}, want: security.ErrFeatureNotConfigured},
 		{name: "feature sentinel", err: ErrFeatureNotConfigured, want: security.ErrFeatureNotConfigured},
 		{name: "data binding", err: plugindata.ErrBindingConflict, want: security.ErrInstallStateConflict},

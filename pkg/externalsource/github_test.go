@@ -83,7 +83,7 @@ func TestGitHubReleaseResolverFetchesUniquePackageAsset(t *testing.T) {
 }
 
 func TestGitHubReleaseResolverRejectsIdentityChangesDuringDownload(t *testing.T) {
-	for _, field := range []string{"repository", "release", "commit", "tag", "asset", "name", "url", "size", "missing", "duplicate", "unavailable"} {
+	for _, field := range []string{"repository", "release", "commit", "tag", "asset", "name", "url", "size", "missing", "duplicate", "unavailable", "throttled"} {
 		t.Run(field, func(t *testing.T) {
 			fetcher, directory := newTestFetcher(t, staticResolver{"objects.githubusercontent.com": {netip.MustParseAddr("1.1.1.1")}})
 			client := &fakeGitHubClient{release: GitHubRelease{RepositoryID: 1, ReleaseID: 2, Tag: "app-v1.0.0", ResolvedCommitSHA: strings.Repeat("a", 40), Assets: []GitHubReleaseAsset{{AssetID: 3, Name: "app.redevplugin", DownloadURL: "https://objects.githubusercontent.com/app", Size: 7}}}}
@@ -113,6 +113,8 @@ func TestGitHubReleaseResolverRejectsIdentityChangesDuringDownload(t *testing.T)
 					next.Assets = append(next.Assets, next.Assets[0])
 				case "unavailable":
 					client.afterError = errors.New("release disappeared")
+				case "throttled":
+					client.afterError = &Error{Code: ErrorGitHubRateLimited, StatusCode: 429}
 				}
 				client.afterRelease = &next
 				return &http.Response{StatusCode: http.StatusOK, Header: make(http.Header), Body: io.NopCloser(strings.NewReader("package")), ContentLength: 7}, nil
@@ -123,6 +125,8 @@ func TestGitHubReleaseResolverRejectsIdentityChangesDuringDownload(t *testing.T)
 			}
 			if _, err := resolver.ResolvePackage(context.Background(), GitHubRepositorySource{RepositoryURL: "https://github.com/example/plugin"}); err == nil {
 				t.Fatal("changed release metadata accepted")
+			} else if field == "throttled" && CodeOf(err) != ErrorGitHubRateLimited {
+				t.Fatalf("lost throttle on post-download verification: %v", err)
 			}
 			entries, err := os.ReadDir(directory)
 			if err != nil || len(entries) != 0 {

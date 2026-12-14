@@ -7,6 +7,8 @@ var pluginPlatformErrorCodes = [
   "PLUGIN_PACKAGE_TOO_LARGE",
   "PLUGIN_PACKAGE_PATH_FORBIDDEN",
   "PLUGIN_RELEASE_NETWORK",
+  "PLUGIN_RELEASE_GITHUB_RATE_LIMITED",
+  "PLUGIN_RELEASE_SOURCE_INVALID",
   "PLUGIN_RELEASE_TIMEOUT",
   "PLUGIN_RELEASE_ASSET_MISSING",
   "PLUGIN_RELEASE_ASSET_INTEGRITY",
@@ -81,6 +83,8 @@ var pluginBridgeErrorCodes = [
   "PLUGIN_PACKAGE_TOO_LARGE",
   "PLUGIN_PACKAGE_PATH_FORBIDDEN",
   "PLUGIN_RELEASE_NETWORK",
+  "PLUGIN_RELEASE_GITHUB_RATE_LIMITED",
+  "PLUGIN_RELEASE_SOURCE_INVALID",
   "PLUGIN_RELEASE_TIMEOUT",
   "PLUGIN_RELEASE_ASSET_MISSING",
   "PLUGIN_RELEASE_ASSET_INTEGRITY",
@@ -386,6 +390,9 @@ function isPluginPlatformErrorCode(value) {
   return typeof value === "string" && pluginPlatformErrorCodes.includes(value);
 }
 function isPlatformErrorDetails(code, value) {
+  if (code === "PLUGIN_RELEASE_GITHUB_RATE_LIMITED") {
+    return hasExactKeys(value, ["retry_after_seconds"]) && Number.isSafeInteger(value.retry_after_seconds) && Number(value.retry_after_seconds) >= 1 && Number(value.retry_after_seconds) <= 86400;
+  }
   if (code === "PLUGIN_SESSION_TEARDOWN_INCOMPLETE") {
     return hasExactKeys(value, ["session_scope"]) && isIncompleteSessionScopeResult(value.session_scope);
   }

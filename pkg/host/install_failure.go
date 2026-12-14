@@ -3,6 +3,7 @@ package host
 import (
 	"context"
 	"errors"
+	"net/http"
 	"slices"
 
 	"github.com/floegence/redevplugin/v3/pkg/externalsource"
@@ -18,25 +19,61 @@ const (
 	installFailureInternal    = string(security.ErrInternalFailure)
 )
 
+func ExternalSourceFailureCode(err error) security.ErrorCode {
+	if externalsource.CodeOf(err) == "" {
+		return ""
+	}
+	if errors.Is(err, context.DeadlineExceeded) {
+		return security.ErrReleaseTimeout
+	}
+	if errors.Is(err, context.Canceled) {
+		return security.ErrInstallInterrupted
+	}
+	switch externalsource.CodeOf(err) {
+	case externalsource.ErrorTargetBlocked, externalsource.ErrorRedirectDenied, externalsource.ErrorTooManyRedirects:
+		return security.ErrNetworkTargetDenied
+	case externalsource.ErrorGitHubRateLimited:
+		return security.ErrReleaseGitHubRateLimited
+	case externalsource.ErrorDNS, externalsource.ErrorTransport:
+		return security.ErrReleaseNetwork
+	case externalsource.ErrorHTTPStatus:
+		status := externalsource.HTTPStatusOf(err)
+		switch {
+		case status == http.StatusNotFound || status == http.StatusGone:
+			return security.ErrReleaseAssetMissing
+		case status == http.StatusRequestTimeout || status == http.StatusGatewayTimeout:
+			return security.ErrReleaseTimeout
+		case status == http.StatusTooManyRequests || status >= 500:
+			return security.ErrReleaseNetwork
+		default:
+			return security.ErrReleaseSourceInvalid
+		}
+	case externalsource.ErrorGitHubAssetMissing:
+		return security.ErrReleaseAssetMissing
+	case externalsource.ErrorInvalidURL, externalsource.ErrorInvalidSource, externalsource.ErrorCredentialDenied,
+		externalsource.ErrorGitHubRelease, externalsource.ErrorGitHubAssetAmbiguous:
+		return security.ErrReleaseSourceInvalid
+	case externalsource.ErrorStageIntegrity:
+		return security.ErrReleaseAssetIntegrity
+	case externalsource.ErrorArtifactTooLarge, externalsource.ErrorQuotaExceeded:
+		return security.ErrPackageTooLarge
+	case externalsource.ErrorArtifactEmpty, externalsource.ErrorUnsupportedEncoding:
+		return security.ErrPackageInvalid
+	case externalsource.ErrorStageInvalid:
+		return security.ErrAdapterFailure
+	}
+	return ""
+}
+
 func installFailureCode(err error) string {
+	if code := ExternalSourceFailureCode(err); code != "" {
+		return string(code)
+	}
 	if errors.Is(err, context.DeadlineExceeded) {
 		return string(security.ErrReleaseTimeout)
 	}
 	if errors.Is(err, context.Canceled) {
 		return installFailureInterrupted
-	}
-	switch externalsource.CodeOf(err) {
-	case externalsource.ErrorTargetBlocked, externalsource.ErrorRedirectDenied, externalsource.ErrorTooManyRedirects:
-		return string(security.ErrNetworkTargetDenied)
-	case externalsource.ErrorDNS, externalsource.ErrorTransport:
-		return string(security.ErrReleaseNetwork)
-	case externalsource.ErrorHTTPStatus:
-		if externalsource.HTTPStatusOf(err) == 404 {
-			return string(security.ErrReleaseAssetMissing)
-		}
-		return string(security.ErrReleaseNetwork)
-	case externalsource.ErrorStageIntegrity:
-		return string(security.ErrReleaseAssetIntegrity)
 	}
 	if errors.Is(err, ErrManagementRevisionMismatch) || errors.Is(err, registry.ErrManagementRevisionConflict) {
 		return string(security.ErrManagementRevisionMismatch)

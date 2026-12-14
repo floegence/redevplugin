@@ -85,6 +85,7 @@ type mutationErrorBody struct {
 }
 
 type errorDetails struct {
+	RetryAfterSeconds          int                         `json:"retry_after_seconds,omitempty"`
 	FileErrorCode              string                      `json:"file_error_code,omitempty"`
 	FileRetryable              *bool                       `json:"file_retryable,omitempty"`
 	Reason                     string                      `json:"reason,omitempty"`
@@ -189,6 +190,15 @@ func (r mutationErrorResponse) MarshalJSON() ([]byte, error) {
 }
 
 func (d errorDetails) validateForCode(code security.ErrorCode) error {
+	if code == security.ErrReleaseGitHubRateLimited {
+		if d.RetryAfterSeconds < 1 || d.RetryAfterSeconds > 86400 || !reflect.DeepEqual(d, errorDetails{RetryAfterSeconds: d.RetryAfterSeconds}) {
+			return errors.New("GitHub retry delay is invalid")
+		}
+		return nil
+	}
+	if d.RetryAfterSeconds != 0 {
+		return errors.New("retry delay has wrong error code")
+	}
 	if code == security.ErrFileOperationFailed {
 		value := d
 		value.FileErrorCode, value.FileRetryable = "", nil
@@ -331,7 +341,7 @@ func (d errorDetails) hasNonPackageDetails() bool {
 }
 
 func (d errorDetails) empty() bool {
-	return !d.hasPackageDetails() && !d.hasRevisionDetails() && !d.hasCapabilityDetails() && !d.hasWorkerDetails() && d.SessionScope == nil
+	return reflect.DeepEqual(d, errorDetails{})
 }
 
 type Route struct {
@@ -3197,6 +3207,10 @@ func publicPluginErrorMessage(code security.ErrorCode) string {
 		return "plugin package contains a forbidden path"
 	case security.ErrReleaseNetwork:
 		return "plugin release network request failed"
+	case security.ErrReleaseGitHubRateLimited:
+		return "GitHub API rate limit reached"
+	case security.ErrReleaseSourceInvalid:
+		return "release source is invalid or inaccessible"
 	case security.ErrReleaseTimeout:
 		return "plugin release request timed out"
 	case security.ErrReleaseAssetMissing:
@@ -3352,29 +3366,8 @@ func errorCodeForManagementError(err error) security.ErrorCode {
 			return security.ErrPackagePathForbidden
 		}
 	}
-	switch externalsource.CodeOf(err) {
-	case externalsource.ErrorDNS, externalsource.ErrorTransport:
-		return security.ErrReleaseNetwork
-	case externalsource.ErrorHTTPStatus:
-		if externalsource.HTTPStatusOf(err) == http.StatusNotFound {
-			return security.ErrReleaseAssetMissing
-		}
-		return security.ErrReleaseNetwork
-	case externalsource.ErrorStageIntegrity:
-		return security.ErrReleaseAssetIntegrity
-	case externalsource.ErrorArtifactTooLarge, externalsource.ErrorQuotaExceeded:
-		return security.ErrPackageTooLarge
-	case externalsource.ErrorArtifactEmpty:
-		return security.ErrPackageInvalid
-	case externalsource.ErrorStageInvalid:
-		return security.ErrAdapterFailure
-	case externalsource.ErrorTargetBlocked, externalsource.ErrorRedirectDenied, externalsource.ErrorTooManyRedirects:
-		return security.ErrNetworkTargetDenied
-	case externalsource.ErrorInvalidURL, externalsource.ErrorInvalidSource,
-		externalsource.ErrorCredentialDenied,
-		externalsource.ErrorUnsupportedEncoding, externalsource.ErrorGitHubRelease,
-		externalsource.ErrorGitHubAssetMissing, externalsource.ErrorGitHubAssetAmbiguous:
-		return security.ErrPackageInvalid
+	if code := host.ExternalSourceFailureCode(err); code != "" {
+		return code
 	}
 	switch {
 	case errors.Is(err, host.ErrMethodRequestContract):
@@ -3444,14 +3437,14 @@ func errorDetailsForManagementError(err error) errorDetails {
 			Pointer: packageValidationErr.Pointer,
 		}
 	}
-	switch externalsource.CodeOf(err) {
-	case externalsource.ErrorArtifactTooLarge, externalsource.ErrorQuotaExceeded,
-		externalsource.ErrorArtifactEmpty,
-		externalsource.ErrorInvalidURL, externalsource.ErrorInvalidSource, externalsource.ErrorTargetBlocked,
-		externalsource.ErrorRedirectDenied, externalsource.ErrorTooManyRedirects,
-		externalsource.ErrorCredentialDenied,
-		externalsource.ErrorUnsupportedEncoding, externalsource.ErrorGitHubRelease,
-		externalsource.ErrorGitHubAssetMissing, externalsource.ErrorGitHubAssetAmbiguous:
+	switch host.ExternalSourceFailureCode(err) {
+	case security.ErrReleaseGitHubRateLimited:
+		delay := externalsource.RetryAfterOf(err)
+		if delay <= 0 || delay > 24*time.Hour {
+			delay = time.Minute
+		}
+		return errorDetails{RetryAfterSeconds: int((delay + time.Second - 1) / time.Second)}
+	case security.ErrPackageTooLarge, security.ErrPackageInvalid:
 		return errorDetails{Reason: "package_artifact_boundary"}
 	}
 	return errorDetails{}
@@ -3465,19 +3458,19 @@ func httpStatusForManagementError(err error) int {
 		}
 		return http.StatusBadRequest
 	}
-	switch externalsource.CodeOf(err) {
-	case externalsource.ErrorDNS, externalsource.ErrorTransport, externalsource.ErrorHTTPStatus:
+	switch host.ExternalSourceFailureCode(err) {
+	case security.ErrReleaseGitHubRateLimited:
+		return http.StatusTooManyRequests
+	case security.ErrReleaseTimeout:
+		return http.StatusGatewayTimeout
+	case security.ErrInstallInterrupted:
+		return http.StatusServiceUnavailable
+	case security.ErrReleaseNetwork, security.ErrAdapterFailure:
 		return http.StatusBadGateway
-	case externalsource.ErrorArtifactTooLarge, externalsource.ErrorQuotaExceeded:
+	case security.ErrPackageTooLarge:
 		return http.StatusRequestEntityTooLarge
-	case externalsource.ErrorStageInvalid:
-		return http.StatusBadGateway
-	case externalsource.ErrorArtifactEmpty, externalsource.ErrorStageIntegrity,
-		externalsource.ErrorInvalidURL, externalsource.ErrorInvalidSource, externalsource.ErrorTargetBlocked,
-		externalsource.ErrorRedirectDenied, externalsource.ErrorTooManyRedirects,
-		externalsource.ErrorCredentialDenied,
-		externalsource.ErrorUnsupportedEncoding, externalsource.ErrorGitHubRelease,
-		externalsource.ErrorGitHubAssetMissing, externalsource.ErrorGitHubAssetAmbiguous:
+	case security.ErrPackageInvalid, security.ErrReleaseAssetIntegrity, security.ErrReleaseSourceInvalid,
+		security.ErrReleaseAssetMissing, security.ErrNetworkTargetDenied:
 		return http.StatusBadRequest
 	}
 	switch {

@@ -221,6 +221,10 @@ function isPluginPlatformErrorCode(value: unknown): value is PluginPlatformError
 }
 
 function isPlatformErrorDetails(code: PluginPlatformErrorCode, value: unknown): value is Record<string, unknown> {
+  if (code === "PLUGIN_RELEASE_GITHUB_RATE_LIMITED") {
+    return hasExactKeys(value, ["retry_after_seconds"]) && Number.isSafeInteger(value.retry_after_seconds) &&
+      Number(value.retry_after_seconds) >= 1 && Number(value.retry_after_seconds) <= 86400;
+  }
   if (code === "PLUGIN_SESSION_TEARDOWN_INCOMPLETE") {
     return hasExactKeys(value, ["session_scope"]) && isIncompleteSessionScopeResult(value.session_scope);
   }

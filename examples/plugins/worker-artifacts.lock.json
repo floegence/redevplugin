@@ -5,8 +5,8 @@
   "canonical_builder": "linux/amd64",
   "canonical_image": "docker.io/library/rust:1.98.0-bookworm@sha256:4e4a7e7939c17991ab35f2b8c2e67593980f771d28f6b1254b1850f860fd0c7f",
   "source_files": {
-    "Cargo.lock": "0bed2253170f1feef10ee3700f1dd625806bc3c402a293b33eaa34280b4edd36",
-    "Cargo.toml": "1064596a653264ae7002f833d993454cbc1280cb56d11553a9401ad2f324d66a",
+    "Cargo.lock": "e6e72318d513a777788258d940ca36d6507c966d161b73d14c906d76e2880352",
+    "Cargo.toml": "25a1759154454769862593dfcc794791f04f02d48e8218939b3b7418fd61a3b8",
     "crates/redevplugin-worker-sdk/Cargo.toml": "c95dfafd370f24e96855e6a0ac2e3f45a2218c90e75313d41593ec9964edba23",
     "crates/redevplugin-worker-sdk/LICENSE": "c2ef56768227918d97d210272f390b19cda62865ff23829278f5c0a7cba5051b",
     "crates/redevplugin-worker-sdk/README.md": "6c9037ad2371106e86a9e0c13ff9834a5d80b2774f89d32a039bf33cbab394d0",
@@ -35,8 +35,8 @@
     "scripts/canonical_wasm_builder.mjs": "927d6f85a274a35a832507819d0e9d7c29988f45822d2c396fd7e149fc8c7d58"
   },
   "artifacts": {
-    "examples/plugins/memos/workers/memos.wasm": "a159126e4189e1a59afd4893b66868d2313904f1506220c4ae429fdc00f706e4",
-    "examples/plugins/sky-strike/workers/sky-strike.wasm": "ee330657f8eb933660d03889ca60cae38f5a543c519ff973e866f7fab0fdb8c1",
-    "examples/plugins/weather/workers/weather.wasm": "ee1c199e3cfcfabc528643deb2c47fbd85dd4ba97dd1f3782e612045e325c2cd"
+    "examples/plugins/memos/workers/memos.wasm": "b3608db21985fb7afa6585e2c40ca0000a9f811ffff4b59a592602e840e85f1f",
+    "examples/plugins/sky-strike/workers/sky-strike.wasm": "d9fa0e6f953f15d00f316be7b76432e953c46476b17e0760117ee7d819799ecb",
+    "examples/plugins/weather/workers/weather.wasm": "65ecdb184c027a2d8c60b396790d442ac817e5378ffbce3efb149dce732163f3"
   }
 }

@@ -23,6 +23,7 @@ const (
 	ErrorArtifactTooLarge     ErrorCode = "external_source_artifact_too_large"
 	ErrorArtifactEmpty        ErrorCode = "external_source_artifact_empty"
 	ErrorGitHubRelease        ErrorCode = "external_source_github_release_failed"
+	ErrorGitHubRateLimited    ErrorCode = "external_source_github_rate_limited"
 	ErrorGitHubAssetMissing   ErrorCode = "external_source_github_asset_missing"
 	ErrorGitHubAssetAmbiguous ErrorCode = "external_source_github_asset_ambiguous"
 	ErrorStageInvalid         ErrorCode = "external_source_stage_invalid"

@@ -396,19 +396,21 @@ func downloadIdleContext(parent context.Context, idle time.Duration) (context.Co
 	return ctx, touch, func() { cancel(context.Canceled); <-done }
 }
 
+const maxRetryDelay = 24 * time.Hour
+
 func parseRetryAfter(value string, now time.Time) time.Duration {
 	value = strings.TrimSpace(value)
 	if value == "" {
 		return 0
 	}
-	if seconds, err := strconv.ParseInt(value, 10, 64); err == nil {
-		if seconds <= 0 {
+	if seconds, err := strconv.ParseUint(value, 10, 32); err == nil {
+		if seconds > uint64(maxRetryDelay/time.Second) {
 			return 0
 		}
 		return time.Duration(seconds) * time.Second
 	}
 	parsed, err := http.ParseTime(value)
-	if err != nil || !parsed.After(now) {
+	if err != nil || !parsed.After(now) || parsed.Sub(now) > maxRetryDelay {
 		return 0
 	}
 	return parsed.Sub(now)

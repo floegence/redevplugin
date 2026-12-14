@@ -100,6 +100,15 @@ and marked that exact asset session prepared.
   direct package URL it validates the locator and leaves the size unknown.
   A preview cannot install a package, issue an inspection ID, or grant access.
   Consumers with a market preview can display it without a request.
+- The fixed GitHub REST client classifies HTTP 429, or 403 with an exhausted
+  quota or valid Retry-After, as `PLUGIN_RELEASE_GITHUB_RATE_LIMITED`. The
+  response contains only `details.retry_after_seconds` (1–86400). The delay
+  uses the later of Retry-After and an exhausted quota's reset, relative to
+  server time when available, or one minute without a usable hint. A plain
+  denial is `PLUGIN_RELEASE_SOURCE_INVALID`; a missing source or asset is
+  `PLUGIN_RELEASE_ASSET_MISSING`. Transport outages and timeouts are distinct
+  from both. Never infer policy from message text, expose response headers or
+  retry a commit. A new check must retain the selected source and revision.
 - Explicit package downloads stream to private disk under retained-space and
   concurrency controls. A transfer ID exposes received bytes to the originating
   session during the request; absent total bytes means unknown. Canceling the

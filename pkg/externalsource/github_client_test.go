@@ -13,6 +13,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 )
 
 type githubRoundTripFunc func(*http.Request) (*http.Response, error)
@@ -194,6 +195,50 @@ func TestGitHubRESTReleaseClientRejectsRedirectWithoutCredentialLeak(t *testing.
 	}
 }
 
+func TestGitHubRESTReleaseFailureEvidence(t *testing.T) {
+	for _, test := range []struct {
+		name                    string
+		status                  int
+		remaining, reset, retry string
+		code                    ErrorCode
+		delay                   time.Duration
+	}{
+		{"primary", 403, "0", "1797216911", "", "external_source_github_rate_limited", 111 * time.Second},
+		{"secondary", 403, "5", "1797216911", "12", "external_source_github_rate_limited", 12 * time.Second},
+		{"both", 429, "0", "1797216911", "15", "external_source_github_rate_limited", 111 * time.Second},
+		{"date", 429, "", "", time.Unix(1797216807, 0).UTC().Format(http.TimeFormat), "external_source_github_rate_limited", 7 * time.Second},
+		{"no hint", 429, "", "", "", "external_source_github_rate_limited", time.Minute},
+		{"overflow", 429, "0", "9223372036854775807", "9223372036854775807", "external_source_github_rate_limited", time.Minute},
+		{"private", 403, "9", "1797216911", "", ErrorHTTPStatus, 0},
+		{"bad hint", 403, "", "", "-1", ErrorHTTPStatus, 0},
+		{"missing", 404, "0", "", "", ErrorHTTPStatus, 0},
+		{"outage", 503, "0", "", "", ErrorHTTPStatus, 0},
+		{"offline", 0, "", "", "", ErrorTransport, 0},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			client, err := NewGitHubRESTReleaseClient(GitHubRESTReleaseClientOptions{Transport: githubRoundTripFunc(func(*http.Request) (*http.Response, error) {
+				if test.status == 0 {
+					return nil, errors.New("must-not-surface")
+				}
+				response := githubJSONResponse(`{"message":"must-not-surface"}`)
+				response.StatusCode = test.status
+				response.Header.Set("Date", time.Unix(1797216800, 0).UTC().Format(http.TimeFormat))
+				response.Header.Set("X-RateLimit-Remaining", test.remaining)
+				response.Header.Set("X-RateLimit-Reset", test.reset)
+				response.Header.Set("Retry-After", test.retry)
+				return response, nil
+			})})
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, err = client.ReleaseByTag(t.Context(), "example", "plugin", "v1.0.0")
+			if CodeOf(err) != test.code || HTTPStatusOf(err) != test.status || RetryAfterOf(err) != test.delay || strings.Contains(err.Error(), "must-not-surface") {
+				t.Fatalf("code=%s status=%d delay=%v error=%v", CodeOf(err), HTTPStatusOf(err), RetryAfterOf(err), err)
+			}
+		})
+	}
+}
+
 func TestGitHubRESTReleaseClientBoundsAndClassifiesResponses(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -232,14 +277,6 @@ func TestGitHubRESTReleaseClientBoundsAndClassifiesResponses(t *testing.T) {
 			response: func() *http.Response {
 				response := githubJSONResponse(`{"id":1}`)
 				response.Header.Set("Content-Encoding", "gzip")
-				return response
-			},
-		},
-		{
-			name: "rate limited",
-			response: func() *http.Response {
-				response := githubJSONResponse(`{"message":"rate limited","token":"must-not-surface"}`)
-				response.StatusCode = http.StatusTooManyRequests
 				return response
 			},
 		},

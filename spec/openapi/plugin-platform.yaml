@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ReDevPlugin Plugin Platform API
-  version: 3.48.0
+  version: 3.49.0
   description: Host-neutral plugin lifecycle, inspection, execution, data, and sandbox routes. All distributed plugins use ordinary packages and one exact-digest inspected-install Execution. Explicit reviewed method permissions may commit atomically with installation; omission grants nothing. Automatic updates require the saved user preference, original source, a newer immutable version, and unchanged capabilities, and grant nothing new.
 x-redevplugin-query-policy:
   reject_url_query_strings: true
@@ -1943,6 +1943,7 @@ components:
     PlatformError:
       oneOf:
         - $ref: "#/components/schemas/GenericPlatformError"
+        - $ref: "#/components/schemas/GitHubRateLimitPlatformError"
         - $ref: "#/components/schemas/JSONLimitPlatformError"
         - $ref: "#/components/schemas/PackageValidationPlatformError"
         - $ref: "#/components/schemas/ManagementRevisionPlatformError"
@@ -1955,6 +1956,7 @@ components:
     MutationPlatformError:
       oneOf:
         - $ref: "#/components/schemas/MutationGenericPlatformError"
+        - $ref: "#/components/schemas/MutationGitHubRateLimitPlatformError"
         - $ref: "#/components/schemas/MutationJSONLimitPlatformError"
         - $ref: "#/components/schemas/MutationPackageValidationPlatformError"
         - $ref: "#/components/schemas/MutationManagementRevisionPlatformError"
@@ -1975,6 +1977,20 @@ components:
         message: { $ref: "#/components/schemas/PlatformErrorMessage" }
         details:
           $ref: "#/components/schemas/EmptyErrorDetails"
+    GitHubRateLimitPlatformError:
+      type: object
+      required: [code, message, details]
+      additionalProperties: false
+      properties:
+        code: { const: PLUGIN_RELEASE_GITHUB_RATE_LIMITED }
+        message: { $ref: "#/components/schemas/PlatformErrorMessage" }
+        details: { $ref: "#/components/schemas/GitHubRateLimitDetails" }
+    GitHubRateLimitDetails:
+      type: object
+      required: [retry_after_seconds]
+      additionalProperties: false
+      properties:
+        retry_after_seconds: { type: integer, minimum: 1, maximum: 86400, description: Suggested delay before another check. Never authorizes replay of a mutation. }
     JSONLimitPlatformError:
       type: object
       required: [code, message, details]
@@ -2049,6 +2065,15 @@ components:
         code: { $ref: "#/components/schemas/GenericPlatformErrorCode" }
         message: { $ref: "#/components/schemas/PlatformErrorMessage" }
         details: { $ref: "#/components/schemas/EmptyErrorDetails" }
+        mutation_outcome: { $ref: "#/components/schemas/MutationOutcome" }
+    MutationGitHubRateLimitPlatformError:
+      type: object
+      required: [code, message, details, mutation_outcome]
+      additionalProperties: false
+      properties:
+        code: { const: PLUGIN_RELEASE_GITHUB_RATE_LIMITED }
+        message: { $ref: "#/components/schemas/PlatformErrorMessage" }
+        details: { $ref: "#/components/schemas/GitHubRateLimitDetails" }
         mutation_outcome: { $ref: "#/components/schemas/MutationOutcome" }
     MutationJSONLimitPlatformError:
       type: object
@@ -2257,6 +2282,7 @@ components:
       enum:
         - PLUGIN_INVALID_REQUEST
         - PLUGIN_RELEASE_NETWORK
+        - PLUGIN_RELEASE_SOURCE_INVALID
         - PLUGIN_RELEASE_TIMEOUT
         - PLUGIN_RELEASE_ASSET_MISSING
         - PLUGIN_RELEASE_ASSET_INTEGRITY
