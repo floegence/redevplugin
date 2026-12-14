@@ -293,7 +293,8 @@ func (client *GitHubRESTReleaseClient) githubStatusError(response *http.Response
 	}
 	delay := parseRetryAfter(response.Header.Get("Retry-After"), now)
 	exhausted := strings.TrimSpace(response.Header.Get("X-RateLimit-Remaining")) == "0"
-	if status != http.StatusTooManyRequests && !(status == http.StatusForbidden && (exhausted || delay > 0)) {
+	limited := status == http.StatusTooManyRequests || status == http.StatusForbidden && (exhausted || delay > 0)
+	if !limited {
 		return NewHTTPStatusError("github_api", githubAPIOrigin, status, delay)
 	}
 	if exhausted {
