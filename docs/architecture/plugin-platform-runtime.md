@@ -104,7 +104,9 @@ and marked that exact asset session prepared.
   quota or valid Retry-After, as `PLUGIN_RELEASE_GITHUB_RATE_LIMITED`. The
   response contains only `details.retry_after_seconds` (1–86400). The delay
   uses the later of Retry-After and an exhausted quota's reset, relative to
-  server time when available, or one minute without a usable hint. A plain
+  server time when available, or one minute without a usable hint. During
+  that interval the same client returns the remaining delay without network
+  activity; other clients and direct downloads are unaffected. A plain
   denial is `PLUGIN_RELEASE_SOURCE_INVALID`; a missing source or asset is
   `PLUGIN_RELEASE_ASSET_MISSING`. Transport outages and timeouts are distinct
   from both. Never infer policy from message text, expose response headers or

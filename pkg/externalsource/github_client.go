@@ -12,6 +12,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/floegence/redevplugin/v3/pkg/pluginidentity"
@@ -40,9 +41,12 @@ type GitHubRESTReleaseClientOptions struct {
 // the fixed public GitHub REST origin. It preserves host-selected proxy routing
 // and never follows redirects.
 type GitHubRESTReleaseClient struct {
-	http      *http.Client
-	token     string
-	userAgent string
+	http        *http.Client
+	token       string
+	userAgent   string
+	limitMu     sync.Mutex
+	retryAt     time.Time
+	limitStatus int
 }
 
 var _ GitHubReleaseClient = (*GitHubRESTReleaseClient)(nil)
@@ -238,6 +242,12 @@ func (client *GitHubRESTReleaseClient) getJSON(ctx context.Context, escapedPath 
 	if client.token != "" {
 		request.Header.Set("Authorization", "Bearer "+client.token)
 	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if err := client.rateLimit(0, 0); err != nil {
+		return err
+	}
 	response, err := client.http.Do(request)
 	if err != nil {
 		if response != nil {
@@ -250,7 +260,7 @@ func (client *GitHubRESTReleaseClient) getJSON(ctx context.Context, escapedPath 
 	}
 	defer response.Body.Close()
 	if response.StatusCode != http.StatusOK {
-		return githubStatusError(response, time.Now())
+		return client.githubStatusError(response)
 	}
 	if encoding := strings.TrimSpace(response.Header.Get("Content-Encoding")); encoding != "" && !strings.EqualFold(encoding, "identity") {
 		return githubAPIError("github_api", fmt.Errorf("GitHub API response encoding is unsupported"))
@@ -275,7 +285,8 @@ func (client *GitHubRESTReleaseClient) getJSON(ctx context.Context, escapedPath 
 	return nil
 }
 
-func githubStatusError(response *http.Response, now time.Time) error {
+func (client *GitHubRESTReleaseClient) githubStatusError(response *http.Response) error {
+	now := time.Now()
 	status := response.StatusCode
 	if serverTime, err := http.ParseTime(response.Header.Get("Date")); err == nil {
 		now = serverTime
@@ -294,7 +305,21 @@ func githubStatusError(response *http.Response, now time.Time) error {
 	if delay == 0 {
 		delay = time.Minute
 	}
-	return &Error{Code: ErrorGitHubRateLimited, Operation: "github_api", DisplayURL: githubAPIOrigin, StatusCode: status, RetryAfter: delay}
+	return client.rateLimit(status, delay)
+}
+
+func (client *GitHubRESTReleaseClient) rateLimit(status int, delay time.Duration) error {
+	client.limitMu.Lock()
+	defer client.limitMu.Unlock()
+	now := time.Now()
+	if delay > 0 && now.Add(delay).After(client.retryAt) {
+		client.retryAt = now.Add(delay)
+		client.limitStatus = status
+	}
+	if !now.Before(client.retryAt) {
+		return nil
+	}
+	return &Error{Code: ErrorGitHubRateLimited, Operation: "github_api", DisplayURL: githubAPIOrigin, StatusCode: client.limitStatus, RetryAfter: client.retryAt.Sub(now)}
 }
 
 func validateGitHubAPIJSON(raw []byte) error {

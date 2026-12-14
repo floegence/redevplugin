@@ -380,7 +380,11 @@ func TestGitHubFailureEnvelopesForPreviewAndInspection(t *testing.T) {
 					t.Fatalf("failure details: %s", raw)
 				}
 			}
-			if calls != 2 {
+			expected := 2
+			if test.status == 429 {
+				expected = 1
+			}
+			if calls != expected {
 				t.Fatalf("unexpected retry: %d calls", calls)
 			}
 		})

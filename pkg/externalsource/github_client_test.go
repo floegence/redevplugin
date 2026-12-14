@@ -13,6 +13,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 )
 
@@ -193,6 +194,46 @@ func TestGitHubRESTReleaseClientRejectsRedirectWithoutCredentialLeak(t *testing.
 	if strings.Contains(err.Error(), "github_pat_secret") || strings.Contains(err.Error(), "attacker.example") {
 		t.Fatalf("redirect error leaked credential or target: %v", err)
 	}
+}
+
+func TestGitHubRateLimitPausesOnlyTheAffectedClient(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		calls := 0
+		options := GitHubRESTReleaseClientOptions{Transport: githubRoundTripFunc(func(*http.Request) (*http.Response, error) {
+			calls++
+			if calls == 1 {
+				response := githubJSONResponse(`{}`)
+				response.StatusCode = 429
+				response.Header.Set("Retry-After", "10")
+				return response, nil
+			}
+			return githubJSONResponse(`{"id":1,"name":"apps","owner":{"login":"example"}}`), nil
+		})}
+		client, err := NewGitHubRESTReleaseClient(options)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, err = client.RepositoryIndex(t.Context(), "example", "apps")
+		if RetryAfterOf(err) != 10*time.Second {
+			t.Fatal(err)
+		}
+		time.Sleep(3 * time.Second)
+		_, err = client.ReleaseTags(t.Context(), "another", "repo")
+		if calls != 1 || RetryAfterOf(err) != 7*time.Second {
+			t.Fatalf("unexpected request or delay: calls=%d delay=%s", calls, RetryAfterOf(err))
+		}
+		other, err := NewGitHubRESTReleaseClient(options)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := other.RepositoryID(t.Context(), "https://github.com/example/apps"); err != nil {
+			t.Fatal(err)
+		}
+		time.Sleep(7 * time.Second)
+		if _, err := client.RepositoryID(t.Context(), "https://github.com/example/apps"); err != nil || calls != 3 {
+			t.Fatalf("resume: calls=%d err=%v", calls, err)
+		}
+	})
 }
 
 func TestGitHubRESTReleaseFailureEvidence(t *testing.T) {
