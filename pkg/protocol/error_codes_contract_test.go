@@ -37,6 +37,7 @@ func TestStableErrorCodeCatalogsMatchContracts(t *testing.T) {
 		t.Fatal("OpenAPI ErrorCode must reference the canonical error-code schema")
 	}
 	typedCodes := []string{
+		string(security.ErrReleaseGitHubRateLimited),
 		string(security.ErrJSONLimitExceeded),
 		string(security.ErrManifestInvalid),
 		string(security.ErrPackageInvalid),
